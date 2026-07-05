@@ -1,8 +1,8 @@
 package wifi
 
 import (
-	"psdk/frame/device/adapter/basic"
-	"psdk/fruits/wifi/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/fruits/wifi/types"
 )
 
 // GenericWIFI 通用WiFi实现

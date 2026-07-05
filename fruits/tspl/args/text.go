@@ -3,8 +3,8 @@ package args
 import (
 	"fmt"
 
-	"psdk/frame/father/command"
-	"psdk/fruits/tspl/types"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	"github.com/prtmax/psdk-go/fruits/tspl/types"
 )
 
 // TText TSPL文本参数

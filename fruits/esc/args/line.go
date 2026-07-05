@@ -1,7 +1,7 @@
 package args
 
 import (
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 // ELine ESC线条参数

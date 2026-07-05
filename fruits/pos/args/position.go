@@ -3,7 +3,7 @@ package args
 import (
 	"encoding/binary"
 
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 // PAbsPosition POS绝对位置参数

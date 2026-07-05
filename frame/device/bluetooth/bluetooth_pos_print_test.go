@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"psdk/frame/device/adapter/basic"
-	"psdk/frame/device/bluetooth/manager"
-	"psdk/frame/device/bluetooth/types"
-	"psdk/fruits/pos"
-	posArgs "psdk/fruits/pos/args"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/manager"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
+	"github.com/prtmax/psdk-go/fruits/pos"
+	posArgs "github.com/prtmax/psdk-go/fruits/pos/args"
 )
 
 // POSPrintListener POS打印监听器

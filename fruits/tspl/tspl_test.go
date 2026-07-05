@@ -3,9 +3,9 @@ package tspl
 import (
 	"testing"
 
-	"psdk/frame/device/adapter/types"
-	tsplArgs "psdk/fruits/tspl/args"
-	tsplTypes "psdk/fruits/tspl/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/types"
+	tsplArgs "github.com/prtmax/psdk-go/fruits/tspl/args"
+	tsplTypes "github.com/prtmax/psdk-go/fruits/tspl/types"
 )
 
 // MockConnectedDevice 模拟连接设备

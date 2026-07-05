@@ -1,8 +1,8 @@
 package interfaces
 
 import (
-	"psdk/frame/device/adapter/basic"
-	"psdk/frame/device/bluetooth/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
 )
 
 // Connection 蓝牙连接接口

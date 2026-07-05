@@ -1,8 +1,8 @@
 package args
 
 import (
-	"psdk/frame/father/command"
-	"psdk/fruits/pos/types"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	"github.com/prtmax/psdk-go/fruits/pos/types"
 )
 
 // FontType POS字体类型枚举

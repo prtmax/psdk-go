@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"container/list"
 
-	"psdk/frame/father/types"
+	"github.com/prtmax/psdk-go/frame/father/types"
 )
 
 type Command interface {

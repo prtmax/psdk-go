@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"psdk/frame/device/adapter/basic"
-	"psdk/frame/device/bluetooth/manager"
-	"psdk/frame/device/bluetooth/types"
-	"psdk/fruits/cpcl"
-	cpclArgs "psdk/fruits/cpcl/args"
-	cpclTypes "psdk/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/manager"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
+	"github.com/prtmax/psdk-go/fruits/cpcl"
+	cpclArgs "github.com/prtmax/psdk-go/fruits/cpcl/args"
+	cpclTypes "github.com/prtmax/psdk-go/fruits/cpcl/types"
 )
 
 // CPCLPrintListener CPCL打印监听器

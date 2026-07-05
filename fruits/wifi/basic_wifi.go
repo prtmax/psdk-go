@@ -3,11 +3,11 @@ package wifi
 import (
 	"fmt"
 
-	"psdk/frame/device/adapter/basic"
-	fatherArgs "psdk/frame/father/args"
-	"psdk/frame/father/command"
-	wifiArgs "psdk/fruits/wifi/args"
-	"psdk/fruits/wifi/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	fatherArgs "github.com/prtmax/psdk-go/frame/father/args"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	wifiArgs "github.com/prtmax/psdk-go/fruits/wifi/args"
+	"github.com/prtmax/psdk-go/fruits/wifi/types"
 )
 
 // BasicWIFI WiFi基础实现

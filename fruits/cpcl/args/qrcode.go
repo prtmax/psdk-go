@@ -3,8 +3,8 @@ package args
 import (
 	"fmt"
 
-	"psdk/frame/father/command"
-	"psdk/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	"github.com/prtmax/psdk-go/fruits/cpcl/types"
 )
 
 // CQRCode CPCL二维码参数

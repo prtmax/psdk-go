@@ -3,7 +3,7 @@ package args
 import (
 	"fmt"
 
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 // TLabel TSPL标签参数（等同于GAP）

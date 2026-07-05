@@ -1,8 +1,8 @@
 package esc
 
 import (
-	"psdk/frame/device/adapter/basic"
-	"psdk/fruits/esc/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/fruits/esc/types"
 )
 
 // GenericESC 通用ESC实现

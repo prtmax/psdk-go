@@ -1,6 +1,6 @@
 package basic
 
-import "psdk/frame/device/adapter/types"
+import "github.com/prtmax/psdk-go/frame/device/adapter/types"
 
 // ConnectedDevice connected device interface
 type ConnectedDevice interface {

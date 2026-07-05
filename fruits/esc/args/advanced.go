@@ -1,7 +1,7 @@
 package args
 
 import (
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 // EEnableGray ESC启用灰度参数

@@ -3,7 +3,7 @@ package args
 import (
 	"fmt"
 
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 // TSize TSPL页面尺寸参数

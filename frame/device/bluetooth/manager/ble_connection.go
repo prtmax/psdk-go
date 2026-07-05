@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"psdk/frame/device/adapter/types"
-	"psdk/frame/device/bluetooth/interfaces"
-	bluetoothTypes "psdk/frame/device/bluetooth/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/types"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/interfaces"
+	bluetoothTypes "github.com/prtmax/psdk-go/frame/device/bluetooth/types"
 )
 
 // BLEConnection BLE蓝牙连接实现

@@ -1,8 +1,8 @@
 package pos
 
 import (
-	"psdk/frame/device/adapter/basic"
-	"psdk/fruits/pos/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/fruits/pos/types"
 )
 
 // GenericPOS 通用POS实现

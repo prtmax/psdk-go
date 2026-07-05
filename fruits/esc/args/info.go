@@ -1,7 +1,7 @@
 package args
 
 import (
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 // EInfo ESC信息查询参数

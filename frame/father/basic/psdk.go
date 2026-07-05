@@ -1,10 +1,10 @@
 package basic
 
 import (
-	"psdk/frame/device/adapter/basic"
-	adapterTypes "psdk/frame/device/adapter/types"
-	"psdk/frame/father/args"
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	adapterTypes "github.com/prtmax/psdk-go/frame/device/adapter/types"
+	"github.com/prtmax/psdk-go/frame/father/args"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 type PSDK[T any] interface {

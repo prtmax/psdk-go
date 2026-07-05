@@ -3,7 +3,7 @@ package args
 import (
 	"fmt"
 
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 // ImageMode TSPL图片模式枚举

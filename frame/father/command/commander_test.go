@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"encoding/hex"
 	"fmt"
-	"psdk/frame/father/args"
-	"psdk/frame/father/types"
+	"github.com/prtmax/psdk-go/frame/father/args"
+	"github.com/prtmax/psdk-go/frame/father/types"
 	"testing"
 )
 

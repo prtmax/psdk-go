@@ -3,11 +3,11 @@ package cpcl
 import (
 	"fmt"
 
-	"psdk/frame/device/adapter/basic"
-	fatherArgs "psdk/frame/father/args"
-	"psdk/frame/father/command"
-	cpclArgs "psdk/fruits/cpcl/args"
-	"psdk/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	fatherArgs "github.com/prtmax/psdk-go/frame/father/args"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	cpclArgs "github.com/prtmax/psdk-go/fruits/cpcl/args"
+	"github.com/prtmax/psdk-go/fruits/cpcl/types"
 )
 
 // BasicCPCL CPCL基础实现

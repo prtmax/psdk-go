@@ -3,11 +3,11 @@ package tspl
 import (
 	"fmt"
 
-	"psdk/frame/device/adapter/basic"
-	fatherArgs "psdk/frame/father/args"
-	"psdk/frame/father/command"
-	tsplArgs "psdk/fruits/tspl/args"
-	"psdk/fruits/tspl/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	fatherArgs "github.com/prtmax/psdk-go/frame/father/args"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	tsplArgs "github.com/prtmax/psdk-go/fruits/tspl/args"
+	"github.com/prtmax/psdk-go/fruits/tspl/types"
 )
 
 // BasicTSPL TSPL基础实现

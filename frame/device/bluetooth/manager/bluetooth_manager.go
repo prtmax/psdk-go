@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sync"
 
-	"psdk/frame/device/bluetooth/interfaces"
-	"psdk/frame/device/bluetooth/types"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/interfaces"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
 )
 
 // BluetoothManager 蓝牙管理器

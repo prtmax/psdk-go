@@ -1,6 +1,6 @@
 package args
 
-import "psdk/frame/father/command"
+import "github.com/prtmax/psdk-go/frame/father/command"
 
 // PPrint POS打印参数
 type PPrint struct {

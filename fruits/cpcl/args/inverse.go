@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"unicode/utf8"
 
-	"psdk/frame/father/command"
-	"psdk/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	"github.com/prtmax/psdk-go/fruits/cpcl/types"
 )
 
 // CInverse CPCL反色文本参数

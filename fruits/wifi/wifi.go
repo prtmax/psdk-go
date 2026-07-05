@@ -1,6 +1,6 @@
 package wifi
 
-import "psdk/frame/device/adapter/basic"
+import "github.com/prtmax/psdk-go/frame/device/adapter/basic"
 
 // WIFI WiFi配置命令SDK主入口
 type WIFI struct{}

@@ -3,9 +3,9 @@ package wifi
 import (
 	"testing"
 
-	"psdk/frame/device/adapter/types"
-	wifiArgs "psdk/fruits/wifi/args"
-	wifiTypes "psdk/fruits/wifi/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/types"
+	wifiArgs "github.com/prtmax/psdk-go/fruits/wifi/args"
+	wifiTypes "github.com/prtmax/psdk-go/fruits/wifi/types"
 )
 
 // MockConnectedDevice 模拟连接设备

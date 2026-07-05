@@ -3,9 +3,9 @@ package cpcl
 import (
 	"testing"
 
-	"psdk/frame/device/adapter/types"
-	cpclArgs "psdk/fruits/cpcl/args"
-	cpclTypes "psdk/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/types"
+	cpclArgs "github.com/prtmax/psdk-go/fruits/cpcl/args"
+	cpclTypes "github.com/prtmax/psdk-go/fruits/cpcl/types"
 )
 
 // MockConnectedDevice 模拟连接设备

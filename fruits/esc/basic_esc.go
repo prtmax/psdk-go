@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"fmt"
 
-	"psdk/frame/device/adapter/basic"
-	fatherArgs "psdk/frame/father/args"
-	"psdk/frame/father/command"
-	fatherTypes "psdk/frame/father/types"
-	escArgs "psdk/fruits/esc/args"
-	"psdk/fruits/esc/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	fatherArgs "github.com/prtmax/psdk-go/frame/father/args"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	fatherTypes "github.com/prtmax/psdk-go/frame/father/types"
+	escArgs "github.com/prtmax/psdk-go/fruits/esc/args"
+	"github.com/prtmax/psdk-go/fruits/esc/types"
 )
 
 var (

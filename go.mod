@@ -1,4 +1,4 @@
-module psdk
+module github.com/prtmax/psdk-go
 
 go 1.18
 

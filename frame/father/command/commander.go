@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"psdk/frame/father/args"
-	"psdk/frame/father/types"
-	"psdk/frame/toolkit/variable"
+	"github.com/prtmax/psdk-go/frame/father/args"
+	"github.com/prtmax/psdk-go/frame/father/types"
+	"github.com/prtmax/psdk-go/frame/toolkit/variable"
 )
 
 // Commander Command builder

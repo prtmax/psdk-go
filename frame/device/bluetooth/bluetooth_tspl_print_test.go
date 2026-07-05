@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"psdk/frame/device/adapter/basic"
-	"psdk/frame/device/bluetooth/manager"
-	"psdk/frame/device/bluetooth/types"
-	"psdk/fruits/tspl"
-	tsplArgs "psdk/fruits/tspl/args"
-	tsplTypes "psdk/fruits/tspl/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/manager"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
+	"github.com/prtmax/psdk-go/fruits/tspl"
+	tsplArgs "github.com/prtmax/psdk-go/fruits/tspl/args"
+	tsplTypes "github.com/prtmax/psdk-go/fruits/tspl/types"
 )
 
 // TSPLPrintListener TSPL打印监听器

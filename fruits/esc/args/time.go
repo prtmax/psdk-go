@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"time"
 
-	"psdk/frame/father/command"
+	"github.com/prtmax/psdk-go/frame/father/command"
 )
 
 // ESetCurrentTime ESC设置当前时间参数

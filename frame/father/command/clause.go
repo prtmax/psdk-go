@@ -1,6 +1,6 @@
 package command
 
-import "psdk/frame/father/types"
+import "github.com/prtmax/psdk-go/frame/father/types"
 
 type ClauseType int32
 

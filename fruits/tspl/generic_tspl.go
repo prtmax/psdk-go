@@ -1,8 +1,8 @@
 package tspl
 
 import (
-	"psdk/frame/device/adapter/basic"
-	"psdk/fruits/tspl/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/fruits/tspl/types"
 )
 
 // GenericTSPL 通用TSPL实现

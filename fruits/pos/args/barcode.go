@@ -3,8 +3,8 @@ package args
 import (
 	"encoding/binary"
 
-	"psdk/frame/father/command"
-	"psdk/fruits/pos/types"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	"github.com/prtmax/psdk-go/fruits/pos/types"
 )
 
 // PBarCode POS条码参数

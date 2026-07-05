@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"psdk/frame/device/bluetooth/interfaces"
-	"psdk/frame/device/bluetooth/types"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/interfaces"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
 
 	"github.com/saltosystems/winrt-go/windows/devices/bluetooth/genericattributeprofile"
 	"tinygo.org/x/bluetooth"

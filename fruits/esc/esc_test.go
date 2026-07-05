@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"testing"
 
-	"psdk/frame/device/adapter/types"
-	escArgs "psdk/fruits/esc/args"
-	escTypes "psdk/fruits/esc/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/types"
+	escArgs "github.com/prtmax/psdk-go/fruits/esc/args"
+	escTypes "github.com/prtmax/psdk-go/fruits/esc/types"
 )
 
 // MockConnectedDevice 模拟连接设备

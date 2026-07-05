@@ -1,8 +1,8 @@
 package cpcl
 
 import (
-	"psdk/frame/device/adapter/basic"
-	"psdk/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/fruits/cpcl/types"
 )
 
 // GenericCPCL 通用CPCL实现

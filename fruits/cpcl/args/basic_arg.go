@@ -1,6 +1,6 @@
 package args
 
-import "psdk/frame/father/command"
+import "github.com/prtmax/psdk-go/frame/father/command"
 
 // BasicCPCLArg CPCL基础参数接口
 type BasicCPCLArg interface {

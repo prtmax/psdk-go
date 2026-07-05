@@ -3,8 +3,8 @@ package args
 import (
 	"encoding/binary"
 
-	"psdk/frame/father/command"
-	"psdk/fruits/pos/types"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	"github.com/prtmax/psdk-go/fruits/pos/types"
 )
 
 // PPageBar POS页面条码参数

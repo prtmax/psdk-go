@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"psdk/frame/device/adapter/basic"
-	"psdk/frame/device/bluetooth/manager"
-	"psdk/frame/device/bluetooth/types"
-	"psdk/frame/father/args"
-	"psdk/fruits/esc"
+	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/manager"
+	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
+	"github.com/prtmax/psdk-go/frame/father/args"
+	"github.com/prtmax/psdk-go/fruits/esc"
 )
 
 // ESCPrintListener ESC打印监听器

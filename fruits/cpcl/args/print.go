@@ -1,8 +1,8 @@
 package args
 
 import (
-	"psdk/frame/father/command"
-	"psdk/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/frame/father/command"
+	"github.com/prtmax/psdk-go/fruits/cpcl/types"
 )
 
 // CPrint CPCL打印参数

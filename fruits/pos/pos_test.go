@@ -3,9 +3,9 @@ package pos
 import (
 	"testing"
 
-	"psdk/frame/device/adapter/types"
-	posArgs "psdk/fruits/pos/args"
-	posTypes "psdk/fruits/pos/types"
+	"github.com/prtmax/psdk-go/frame/device/adapter/types"
+	posArgs "github.com/prtmax/psdk-go/fruits/pos/args"
+	posTypes "github.com/prtmax/psdk-go/fruits/pos/types"
 )
 
 // MockConnectedDevice 模拟连接设备
