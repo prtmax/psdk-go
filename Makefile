@@ -30,5 +30,9 @@ allblue-native:
 	  mv "$$stage/liballblue.dll.a" "$$stage/allblue_ffi.dll" "$(NATIVE_DIR)/"; \
 	else \
 	  tar -xzf "$$stage/archive" -C "$$stage" lib/$(unixlib); \
+	  if test "$(GOOS)" = darwin; then \
+	    install_name_tool -id @rpath/liballblue.dylib "$$stage/lib/$(unixlib)"; \
+	    codesign --force --sign - "$$stage/lib/$(unixlib)"; \
+	  fi; \
 	  mv "$$stage/lib/$(unixlib)" "$(NATIVE_DIR)/"; \
 	fi; echo "Verified $(asset) $$actual"
