@@ -10,7 +10,6 @@ import (
 	"github.com/prtmax/psdk-go/frame/device/bluetooth/interfaces"
 	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
 
-	"github.com/saltosystems/winrt-go/windows/devices/bluetooth/genericattributeprofile"
 	"tinygo.org/x/bluetooth"
 )
 
@@ -250,13 +249,10 @@ func (bm *BluetoothManagerImpl) ConnectToDevice(address string, timeout time.Dur
 	}
 
 	// 解析地址
-	mac, err := bluetooth.ParseMAC(address)
+	addr, err := parseAddress(address)
 	if err != nil {
 		return nil, fmt.Errorf("invalid address format: %w", err)
 	}
-
-	// 创建Address结构
-	addr := bluetooth.Address{MACAddress: bluetooth.MACAddress{MAC: mac}}
 
 	// 连接到设备
 	device, err := bm.adapter.Connect(addr, bluetooth.ConnectionParams{})
@@ -408,7 +404,7 @@ func (bm *BluetoothManagerImpl) ScanSpecificServiceCharacteristics(deviceAddress
 
 // analyzeCharacteristic 分析特征属性
 func (bm *BluetoothManagerImpl) analyzeCharacteristic(char bluetooth.DeviceCharacteristic) types.CharacteristicInfo {
-	properties := char.Properties()
+	properties := characteristicProperties(char)
 	charInfo := types.CharacteristicInfo{
 		UUID:       char.UUID().String(),
 		Properties: make([]string, 0),
@@ -418,36 +414,36 @@ func (bm *BluetoothManagerImpl) analyzeCharacteristic(char bluetooth.DeviceChara
 	}
 
 	// 检查各种属性
-	if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesRead) != 0 {
+	if properties&propRead != 0 {
 		charInfo.Properties = append(charInfo.Properties, "READ")
 		charInfo.CanRead = true
 	}
 
-	if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesWrite) != 0 {
+	if properties&propWrite != 0 {
 		charInfo.Properties = append(charInfo.Properties, "WRITE")
 		charInfo.CanWrite = true
 	}
 
-	if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesWriteWithoutResponse) != 0 {
+	if properties&propWriteWithoutResponse != 0 {
 		charInfo.Properties = append(charInfo.Properties, "WRITE_WITHOUT_RESPONSE")
 		charInfo.CanWrite = true
 	}
 
-	if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesNotify) != 0 {
+	if properties&propNotify != 0 {
 		charInfo.Properties = append(charInfo.Properties, "NOTIFY")
 		charInfo.CanNotify = true
 	}
 
-	if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesIndicate) != 0 {
+	if properties&propIndicate != 0 {
 		charInfo.Properties = append(charInfo.Properties, "INDICATE")
 		charInfo.CanNotify = true
 	}
 
-	if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesBroadcast) != 0 {
+	if properties&propBroadcast != 0 {
 		charInfo.Properties = append(charInfo.Properties, "BROADCAST")
 	}
 
-	if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesAuthenticatedSignedWrites) != 0 {
+	if properties&propAuthenticatedSignedWrites != 0 {
 		charInfo.Properties = append(charInfo.Properties, "AUTHENTICATED_SIGNED_WRITES")
 		charInfo.CanWrite = true
 	}

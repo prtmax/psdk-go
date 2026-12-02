@@ -9,7 +9,6 @@ import (
 	"github.com/prtmax/psdk-go/frame/device/bluetooth/interfaces"
 	bluetoothTypes "github.com/prtmax/psdk-go/frame/device/bluetooth/types"
 
-	"github.com/saltosystems/winrt-go/windows/devices/bluetooth/genericattributeprofile"
 	"tinygo.org/x/bluetooth"
 )
 
@@ -22,8 +21,8 @@ type BluetoothConnection struct {
 	state               bluetoothTypes.ConnectionState
 	released            bool
 	bluetoothDevice     *bluetooth.Device
-	writeCharacteristic bluetooth.DeviceCharacteristic
-	readCharacteristic  bluetooth.DeviceCharacteristic
+	writeCharacteristic *bluetooth.DeviceCharacteristic
+	readCharacteristic  *bluetooth.DeviceCharacteristic
 	readQueue           chan []byte
 	writeTimeout        time.Duration
 	readTimeout         time.Duration
@@ -75,7 +74,7 @@ func (bc *BluetoothConnection) Connect(serviceUUID string) error {
 	bc.setState(bluetoothTypes.StateConnecting)
 
 	// 解析设备地址
-	mac, err := bluetooth.ParseMAC(bc.device.Address)
+	addr, err := parseAddress(bc.device.Address)
 	if err != nil {
 		bc.setState(bluetoothTypes.StateDisconnected)
 		if bc.listener != nil {
@@ -83,9 +82,6 @@ func (bc *BluetoothConnection) Connect(serviceUUID string) error {
 		}
 		return err
 	}
-
-	// 创建Address结构
-	addr := bluetooth.Address{MACAddress: bluetooth.MACAddress{MAC: mac}}
 
 	// 连接到设备
 	bleDevice, err := bc.adapter.Connect(addr, bluetooth.ConnectionParams{})
@@ -157,40 +153,41 @@ func (bc *BluetoothConnection) discoverServices(serviceUUID string) error {
 		return fmt.Errorf("failed to discover characteristics: %w", err)
 	}
 
-	for _, char := range characteristics {
-		properties := char.Properties()
+	for i := range characteristics {
+		char := &characteristics[i]
+		properties := characteristicProperties(*char)
 
-		if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesRead) != 0 {
+		if properties&propRead != 0 {
 			bc.readCharacteristic = char
 		}
 
-		if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesWrite) != 0 ||
-			properties&uint32(genericattributeprofile.GattCharacteristicPropertiesWriteWithoutResponse) != 0 {
+		if properties&propWrite != 0 ||
+			properties&propWriteWithoutResponse != 0 {
 			bc.writeCharacteristic = char
 		}
 
-		if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesNotify) != 0 ||
-			properties&uint32(genericattributeprofile.GattCharacteristicPropertiesIndicate) != 0 {
+		if properties&propNotify != 0 ||
+			properties&propIndicate != 0 {
 			bc.readCharacteristic = char
 			// 启用通知
 			err = char.EnableNotifications(bc.handleNotification)
 			if err != nil {
-				bc.readCharacteristic = bluetooth.DeviceCharacteristic{}
+				bc.readCharacteristic = nil
 				continue
 			}
 		}
 
 		// 如果已经找到读写特征，可以提前退出
-		if bc.writeCharacteristic.UUID().String() != "" && bc.readCharacteristic.UUID().String() != "" {
+		if bc.writeCharacteristic != nil && bc.readCharacteristic != nil {
 			break
 		}
 	}
 
-	if bc.writeCharacteristic.UUID().String() == "" {
+	if bc.writeCharacteristic == nil {
 		return fmt.Errorf("write characteristic not found")
 	}
 
-	if bc.readCharacteristic.UUID().String() == "" {
+	if bc.readCharacteristic == nil {
 		return fmt.Errorf("read characteristic not found")
 	}
 
@@ -287,7 +284,7 @@ func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
 		return types.WriteReporter{}, fmt.Errorf("not connected")
 	}
 
-	if bc.writeCharacteristic.UUID().String() == "" {
+	if bc.writeCharacteristic == nil {
 		return types.WriteReporter{}, fmt.Errorf("write characteristic not available")
 	}
 
@@ -308,7 +305,9 @@ func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
 		_, err := bc.writeCharacteristic.WriteWithoutResponse(chunk)
 		if err != nil {
 			// 如果WriteWithoutResponse失败，尝试使用Write
-			_, err = bc.writeCharacteristic.Write(chunk)
+			if writer, ok := interface{}(bc.writeCharacteristic).(interface{ Write([]byte) (int, error) }); ok {
+				_, err = writer.Write(chunk)
+			}
 			if err != nil {
 				return types.WriteReporter{
 					BytesWritten: sentBytes,
