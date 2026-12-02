@@ -17,7 +17,7 @@ type BLEConnection struct {
 	listener     interfaces.ConnectListener
 	state        bluetoothTypes.ConnectionState
 	released     bool
-	connected    bool
+	done         chan struct{}
 	readQueue    chan []byte
 	writeQueue   chan []byte
 	readTimeout  time.Duration
@@ -78,15 +78,17 @@ func (bc *BLEConnection) Connect(serviceUUID string) error {
 		return err
 	}
 
-	bc.connected = true
+	bc.done = make(chan struct{})
+	bc.readQueue = make(chan []byte, 100)
+	bc.writeQueue = make(chan []byte, 100)
 	bc.setState(bluetoothTypes.StateConnected)
 	if bc.listener != nil {
 		go bc.listener.OnConnectSuccess(bc)
 	}
 
 	// 启动数据处理协程
-	go bc.processWrite()
-	go bc.processRead()
+	go simulateReads(bc.done, bc.readQueue)
+	go simulateWrites(bc.done, bc.writeQueue)
 
 	return nil
 }
@@ -96,7 +98,10 @@ func (bc *BLEConnection) Disconnect() error {
 	bc.mutex.Lock()
 	defer bc.mutex.Unlock()
 
-	bc.connected = false
+	if bc.done != nil {
+		close(bc.done)
+		bc.done = nil
+	}
 	bc.setState(bluetoothTypes.StateDisconnected)
 	return nil
 }
@@ -110,16 +115,15 @@ func (bc *BLEConnection) Release() error {
 		return nil
 	}
 
-	bc.connected = false
+	if bc.done != nil {
+		close(bc.done)
+		bc.done = nil
+	}
 	bc.released = true
 	bc.setState(bluetoothTypes.StateReleased)
 
-	// 关闭队列
-	close(bc.readQueue)
-	close(bc.writeQueue)
-
 	// 从管理器中移除此连接
-	GetInstance().RemoveConnection(bc.device.Address)
+	GetLegacyInstance().RemoveConnection(bc.device.Address)
 
 	return nil
 }
@@ -154,12 +158,18 @@ func (bc *BLEConnection) SetState(state bluetoothTypes.ConnectionState) {
 
 // Write 实现ConnectedDevice接口的写方法
 func (bc *BLEConnection) Write(data []byte) (types.WriteReporter, error) {
-	if !bc.IsConnected() {
+	bc.mutex.RLock()
+	done, writes := bc.done, bc.writeQueue
+	connected := bc.state == bluetoothTypes.StateConnected
+	bc.mutex.RUnlock()
+	if !connected || done == nil {
 		return types.WriteReporter{}, fmt.Errorf("not connected")
 	}
 
 	select {
-	case bc.writeQueue <- data:
+	case <-done:
+		return types.WriteReporter{}, fmt.Errorf("not connected")
+	case writes <- append([]byte(nil), data...):
 		reporter := types.WriteReporter{
 			BytesWritten: len(data),
 			Success:      true,
@@ -174,12 +184,18 @@ func (bc *BLEConnection) Write(data []byte) (types.WriteReporter, error) {
 
 // Read 实现ConnectedDevice接口的读方法
 func (bc *BLEConnection) Read() ([]byte, error) {
-	if !bc.IsConnected() {
+	bc.mutex.RLock()
+	done, reads := bc.done, bc.readQueue
+	connected := bc.state == bluetoothTypes.StateConnected
+	bc.mutex.RUnlock()
+	if !connected || done == nil {
 		return nil, fmt.Errorf("not connected")
 	}
 
 	select {
-	case data := <-bc.readQueue:
+	case <-done:
+		return nil, fmt.Errorf("not connected")
+	case data := <-reads:
 		return data, nil
 	case <-time.After(bc.readTimeout):
 		return nil, fmt.Errorf("read timeout")
@@ -219,39 +235,30 @@ func (bc *BLEConnection) simulateConnect() error {
 	return nil
 }
 
-// processWrite 处理写队列（模拟BLE写特征值）
-func (bc *BLEConnection) processWrite() {
-	for data := range bc.writeQueue {
-		if !bc.connected {
-			break
+// Each simulated connection generation has independent queues and cancellation.
+func simulateReads(done <-chan struct{}, reads chan<- []byte) {
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-done:
+			return
+		case <-ticker.C:
+			select {
+			case reads <- []byte("simulated response"):
+			default:
+			}
 		}
-
-		// 在实际实现中，这里会写入BLE特征值
-		// 模拟写入过程
-		_ = data
-		time.Sleep(time.Millisecond * 10)
 	}
 }
 
-// processRead 处理读队列（模拟BLE读特征值）
-func (bc *BLEConnection) processRead() {
-	for bc.connected {
-		if bc.released {
-			break
-		}
-
-		// 在实际实现中，这里会从BLE特征值读取数据
-		// 模拟读取过程
-		time.Sleep(time.Millisecond * 100)
-
-		// 模拟接收到数据
-		if bc.connected && !bc.released {
-			select {
-			case bc.readQueue <- []byte("simulated response"):
-				// 数据放入队列成功
-			default:
-				// 队列满，丢弃数据
-			}
+func simulateWrites(done <-chan struct{}, writes <-chan []byte) {
+	for {
+		select {
+		case <-done:
+			return
+		case <-writes:
+			time.Sleep(10 * time.Millisecond)
 		}
 	}
 }

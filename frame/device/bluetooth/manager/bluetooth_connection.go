@@ -1,7 +1,9 @@
 package manager
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -9,21 +11,25 @@ import (
 	"github.com/prtmax/psdk-go/frame/device/bluetooth/interfaces"
 	bluetoothTypes "github.com/prtmax/psdk-go/frame/device/bluetooth/types"
 
-	"github.com/saltosystems/winrt-go/windows/devices/bluetooth/genericattributeprofile"
 	"tinygo.org/x/bluetooth"
 )
 
 // BluetoothConnection 基于tinygo.org/x/bluetooth的蓝牙连接实现
 type BluetoothConnection struct {
 	mutex               sync.RWMutex
+	writeMu             sync.Mutex
+	session             context.Context
+	cancel              context.CancelFunc
+	open                channelOpener
+	channel             packetChannel
 	adapter             *bluetooth.Adapter
 	device              *bluetoothTypes.BluetoothDevice
 	listener            interfaces.ConnectListener
 	state               bluetoothTypes.ConnectionState
 	released            bool
 	bluetoothDevice     *bluetooth.Device
-	writeCharacteristic bluetooth.DeviceCharacteristic
-	readCharacteristic  bluetooth.DeviceCharacteristic
+	writeCharacteristic *bluetooth.DeviceCharacteristic
+	readCharacteristic  *bluetooth.DeviceCharacteristic
 	readQueue           chan []byte
 	writeTimeout        time.Duration
 	readTimeout         time.Duration
@@ -64,7 +70,7 @@ func (bc *BluetoothConnection) Connect(serviceUUID string) error {
 		return err
 	}
 
-	if bc.state == bluetoothTypes.StateConnected {
+	if bc.state == bluetoothTypes.StateConnected || bc.session != nil {
 		err := fmt.Errorf("already connected")
 		if bc.listener != nil {
 			go bc.listener.OnConnectFail(err.Error(), err)
@@ -73,10 +79,16 @@ func (bc *BluetoothConnection) Connect(serviceUUID string) error {
 	}
 
 	bc.setState(bluetoothTypes.StateConnecting)
+	bc.session, bc.cancel = context.WithCancel(context.Background())
+	bc.readQueue = make(chan []byte, 100)
+	if bc.open != nil && (serviceUUID == "" || strings.EqualFold(serviceUUID, bluetoothTypes.ServiceUUID)) {
+		return bc.connectChannel()
+	}
 
 	// 解析设备地址
-	mac, err := bluetooth.ParseMAC(bc.device.Address)
+	addr, err := parseAddress(bc.device.Address)
 	if err != nil {
+		bc.closeTransport()
 		bc.setState(bluetoothTypes.StateDisconnected)
 		if bc.listener != nil {
 			go bc.listener.OnConnectFail(fmt.Sprintf("invalid address: %v", err), err)
@@ -84,12 +96,10 @@ func (bc *BluetoothConnection) Connect(serviceUUID string) error {
 		return err
 	}
 
-	// 创建Address结构
-	addr := bluetooth.Address{MACAddress: bluetooth.MACAddress{MAC: mac}}
-
 	// 连接到设备
 	bleDevice, err := bc.adapter.Connect(addr, bluetooth.ConnectionParams{})
 	if err != nil {
+		bc.closeTransport()
 		bc.setState(bluetoothTypes.StateDisconnected)
 		if bc.listener != nil {
 			go bc.listener.OnConnectFail(fmt.Sprintf("connect failed: %v", err), err)
@@ -102,6 +112,7 @@ func (bc *BluetoothConnection) Connect(serviceUUID string) error {
 	// 发现服务和特征值
 	err = bc.discoverServices(serviceUUID)
 	if err != nil {
+		bc.closeTransport()
 		bc.setState(bluetoothTypes.StateDisconnected)
 		if bc.listener != nil {
 			go bc.listener.OnConnectFail(fmt.Sprintf("service discovery failed: %v", err), err)
@@ -109,10 +120,7 @@ func (bc *BluetoothConnection) Connect(serviceUUID string) error {
 		return err
 	}
 
-	bc.setState(bluetoothTypes.StateConnected)
-	if bc.listener != nil {
-		go bc.listener.OnConnectSuccess(bc)
-	}
+	bc.connectedState()
 
 	return nil
 }
@@ -157,74 +165,85 @@ func (bc *BluetoothConnection) discoverServices(serviceUUID string) error {
 		return fmt.Errorf("failed to discover characteristics: %w", err)
 	}
 
-	for _, char := range characteristics {
-		properties := char.Properties()
+	for i := range characteristics {
+		char := &characteristics[i]
+		properties := characteristicProperties(*char)
 
-		if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesRead) != 0 {
+		if properties&propRead != 0 {
 			bc.readCharacteristic = char
 		}
 
-		if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesWrite) != 0 ||
-			properties&uint32(genericattributeprofile.GattCharacteristicPropertiesWriteWithoutResponse) != 0 {
+		if properties&propWrite != 0 ||
+			properties&propWriteWithoutResponse != 0 {
 			bc.writeCharacteristic = char
 		}
 
-		if properties&uint32(genericattributeprofile.GattCharacteristicPropertiesNotify) != 0 ||
-			properties&uint32(genericattributeprofile.GattCharacteristicPropertiesIndicate) != 0 {
+		if properties&propNotify != 0 ||
+			properties&propIndicate != 0 {
 			bc.readCharacteristic = char
 			// 启用通知
-			err = char.EnableNotifications(bc.handleNotification)
+			queue := bc.readQueue
+			err = char.EnableNotifications(func(buf []byte) {
+				select {
+				case queue <- append([]byte(nil), buf...):
+				default:
+				}
+			})
 			if err != nil {
-				bc.readCharacteristic = bluetooth.DeviceCharacteristic{}
+				bc.readCharacteristic = nil
 				continue
 			}
 		}
 
 		// 如果已经找到读写特征，可以提前退出
-		if bc.writeCharacteristic.UUID().String() != "" && bc.readCharacteristic.UUID().String() != "" {
+		if bc.writeCharacteristic != nil && bc.readCharacteristic != nil {
 			break
 		}
 	}
 
-	if bc.writeCharacteristic.UUID().String() == "" {
+	if bc.writeCharacteristic == nil {
 		return fmt.Errorf("write characteristic not found")
 	}
 
-	if bc.readCharacteristic.UUID().String() == "" {
+	if bc.readCharacteristic == nil {
 		return fmt.Errorf("read characteristic not found")
 	}
 
 	return nil
 }
 
-// handleNotification 处理通知
-func (bc *BluetoothConnection) handleNotification(buf []byte) {
-	if bc.released {
-		return
+// closeTransport runs with the connection locked. Each session owns its
+// notification queue so callbacks from a previous connection cannot leak in.
+func (bc *BluetoothConnection) closeTransport() error {
+	if bc.cancel != nil {
+		bc.cancel()
+		bc.cancel = nil
+		bc.session = nil
 	}
-
-	select {
-	case bc.readQueue <- buf:
-		// 数据放入队列成功
-	default:
-		// 队列满，丢弃数据
+	if bc.channel != nil {
+		ch := bc.channel
+		bc.channel = nil
+		return ch.Close()
 	}
+	bc.writeCharacteristic = nil
+	bc.readCharacteristic = nil
+	if bc.bluetoothDevice != nil {
+		d := bc.bluetoothDevice
+		bc.bluetoothDevice = nil
+		return d.Disconnect()
+	}
+	return nil
 }
 
-// Disconnect 断开连接
 func (bc *BluetoothConnection) Disconnect() error {
 	bc.mutex.Lock()
 	defer bc.mutex.Unlock()
-
-	if bc.bluetoothDevice != nil {
-		err := bc.bluetoothDevice.Disconnect()
-		bc.bluetoothDevice = nil
-		bc.setState(bluetoothTypes.StateDisconnected)
-		return err
+	if bc.released {
+		return nil
 	}
-
+	err := bc.closeTransport()
 	bc.setState(bluetoothTypes.StateDisconnected)
-	return nil
+	return err
 }
 
 // Release 释放连接资源
@@ -236,16 +255,9 @@ func (bc *BluetoothConnection) Release() error {
 		return nil
 	}
 
-	if bc.bluetoothDevice != nil {
-		bc.bluetoothDevice.Disconnect()
-		bc.bluetoothDevice = nil
-	}
-
+	bc.closeTransport()
 	bc.released = true
 	bc.setState(bluetoothTypes.StateReleased)
-
-	// 关闭队列
-	close(bc.readQueue)
 
 	// 从管理器中移除此连接
 	GetInstance().RemoveConnection(bc.device.Address)
@@ -283,11 +295,20 @@ func (bc *BluetoothConnection) SetState(state bluetoothTypes.ConnectionState) {
 
 // Write 实现ConnectedDevice接口的写方法
 func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
-	if !bc.IsConnected() {
+	bc.writeMu.Lock()
+	defer bc.writeMu.Unlock()
+	bc.mutex.RLock()
+	if bc.state != bluetoothTypes.StateConnected {
+		bc.mutex.RUnlock()
 		return types.WriteReporter{}, fmt.Errorf("not connected")
 	}
-
-	if bc.writeCharacteristic.UUID().String() == "" {
+	if ch := bc.channel; ch != nil {
+		timeout := bc.writeTimeout
+		bc.mutex.RUnlock()
+		return writePacket(ch, timeout, data)
+	}
+	defer bc.mutex.RUnlock()
+	if bc.writeCharacteristic == nil {
 		return types.WriteReporter{}, fmt.Errorf("write characteristic not available")
 	}
 
@@ -308,7 +329,9 @@ func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
 		_, err := bc.writeCharacteristic.WriteWithoutResponse(chunk)
 		if err != nil {
 			// 如果WriteWithoutResponse失败，尝试使用Write
-			_, err = bc.writeCharacteristic.Write(chunk)
+			if writer, ok := interface{}(bc.writeCharacteristic).(interface{ Write([]byte) (int, error) }); ok {
+				_, err = writer.Write(chunk)
+			}
 			if err != nil {
 				return types.WriteReporter{
 					BytesWritten: sentBytes,
@@ -334,14 +357,19 @@ func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
 
 // Read 实现ConnectedDevice接口的读方法
 func (bc *BluetoothConnection) Read() ([]byte, error) {
-	if !bc.IsConnected() {
+	bc.mutex.RLock()
+	if bc.state != bluetoothTypes.StateConnected || bc.session == nil {
+		bc.mutex.RUnlock()
 		return nil, fmt.Errorf("not connected")
 	}
-
+	queue, session, timeout := bc.readQueue, bc.session, bc.readTimeout
+	bc.mutex.RUnlock()
 	select {
-	case data := <-bc.readQueue:
+	case <-session.Done():
+		return nil, fmt.Errorf("not connected")
+	case data := <-queue:
 		return data, nil
-	case <-time.After(bc.readTimeout):
+	case <-time.After(timeout):
 		return nil, fmt.Errorf("read timeout")
 	}
 }
