@@ -1,0 +1,33 @@
+# Stage the released channel library for the Go target. PowerShell users can
+# run this target from Git Bash with make, curl, openssl and unzip installed.
+GOOS := $(shell go env GOOS)
+GOARCH := $(shell go env GOARCH)
+target_linux_amd64 := linux-x86_64-gnu
+target_linux_arm64 := linux-aarch64-gnu
+target_linux_arm := linux-armv7-gnueabihf
+target_darwin_amd64 := macos-universal
+target_darwin_arm64 := macos-universal
+target_windows_amd64 := windows-x86_64
+target_windows_arm64 := windows-aarch64
+target_windows_386 := windows-i686
+target := $(target_$(GOOS)_$(GOARCH))
+asset := allblue-v0.1.0-$(target).$(if $(filter windows,$(GOOS)),zip,tar.gz)
+NATIVE_DIR ?= $(CURDIR)/native/$(GOOS)_$(GOARCH)
+
+.PHONY: allblue-native
+allblue-native:
+	@set -eu; test -n "$(target)" || { echo "Unsupported target $(GOOS)/$(GOARCH)" >&2; exit 1; }; \
+	mkdir -p "$(NATIVE_DIR)"; stage=$$(mktemp -d "$(NATIVE_DIR)/stage.XXXXXXXX"); \
+	trap 'rm -rf "$$stage"' EXIT; \
+	pin=$$(awk -v asset="$(asset)" '$$2 == asset {print $$1}' allblue-v0.1.0.sha256); \
+	curl -fsSL --retry 2 -o "$$stage/archive" "https://github.com/fewensa/allblue/releases/download/v0.1.0/$(asset)"; \
+	actual=$$(openssl dgst -sha256 -r "$$stage/archive" | cut -d' ' -f1); \
+	test "$$actual" = "$$pin" || { echo "Checksum mismatch for $(asset)" >&2; exit 1; }; \
+	if test "$(GOOS)" = windows; then \
+	  unzip -p "$$stage/archive" lib/allblue.dll.lib > "$$stage/liballblue.dll.a"; \
+	  unzip -p "$$stage/archive" bin/allblue.dll > "$$stage/allblue.dll"; \
+	  mv "$$stage/liballblue.dll.a" "$$stage/allblue.dll" "$(NATIVE_DIR)/"; \
+	else \
+	  tar -xzf "$$stage/archive" -C "$$stage" lib/liballblue.a; \
+	  mv "$$stage/lib/liballblue.a" "$(NATIVE_DIR)/"; \
+	fi; echo "Verified $(asset) $$actual"

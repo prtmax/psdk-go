@@ -216,6 +216,7 @@ func (bm *BluetoothManagerImpl) CreateConnection(device *types.BluetoothDevice, 
 
 	// 创建BLE连接 (现在只支持BLE设备)
 	conn := NewBluetoothConnection(bm.adapter, device, listener)
+	conn.open = managerChannel
 
 	bm.connections[device.Address] = conn
 	return conn, nil
