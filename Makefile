@@ -11,6 +11,7 @@ target_windows_amd64 := windows-x86_64
 target_windows_arm64 := windows-aarch64
 target_windows_386 := windows-i686
 target := $(target_$(GOOS)_$(GOARCH))
+unixlib := $(if $(filter darwin,$(GOOS)),liballblue.dylib,liballblue.a)
 asset := allblue-v0.1.0-$(target).$(if $(filter windows,$(GOOS)),zip,tar.gz)
 NATIVE_DIR ?= $(CURDIR)/native/$(GOOS)_$(GOARCH)
 
@@ -28,6 +29,6 @@ allblue-native:
 	  unzip -p "$$stage/archive" bin/allblue.dll > "$$stage/allblue_ffi.dll"; \
 	  mv "$$stage/liballblue.dll.a" "$$stage/allblue_ffi.dll" "$(NATIVE_DIR)/"; \
 	else \
-	  tar -xzf "$$stage/archive" -C "$$stage" lib/liballblue.a; \
-	  mv "$$stage/lib/liballblue.a" "$(NATIVE_DIR)/"; \
+	  tar -xzf "$$stage/archive" -C "$$stage" lib/$(unixlib); \
+	  mv "$$stage/lib/$(unixlib)" "$(NATIVE_DIR)/"; \
 	fi; echo "Verified $(asset) $$actual"
