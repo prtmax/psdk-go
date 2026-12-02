@@ -19,7 +19,7 @@ go test -p 2 -modfile=allblue.mod -tags=allblue ./frame/device/bluetooth/manager
 
 The staging target verifies the archive against the checked-in SHA-256 before
 installing the library. Linux needs the D-Bus development package. On Windows,
-use Git Bash, add the native directory to PATH for tests and ship allblue.dll
+use Git Bash, add the native directory to PATH for tests and ship allblue_ffi.dll
 beside your executable. macOS requires the platform SDK and CoreBluetooth.
 
 Applications enabling the tag should run

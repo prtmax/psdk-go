@@ -25,8 +25,8 @@ allblue-native:
 	test "$$actual" = "$$pin" || { echo "Checksum mismatch for $(asset)" >&2; exit 1; }; \
 	if test "$(GOOS)" = windows; then \
 	  unzip -p "$$stage/archive" lib/allblue.dll.lib > "$$stage/liballblue.dll.a"; \
-	  unzip -p "$$stage/archive" bin/allblue.dll > "$$stage/allblue.dll"; \
-	  mv "$$stage/liballblue.dll.a" "$$stage/allblue.dll" "$(NATIVE_DIR)/"; \
+	  unzip -p "$$stage/archive" bin/allblue.dll > "$$stage/allblue_ffi.dll"; \
+	  mv "$$stage/liballblue.dll.a" "$$stage/allblue_ffi.dll" "$(NATIVE_DIR)/"; \
 	else \
 	  tar -xzf "$$stage/archive" -C "$$stage" lib/liballblue.a; \
 	  mv "$$stage/lib/liballblue.a" "$(NATIVE_DIR)/"; \
