@@ -2,7 +2,7 @@
 ### Optional ALLBlue BLE transport
 
 The default build uses TinyGo. On desktop hosts, the `allblue` build tag with
-cgo enables ALLBlue v0.2.0 for the manager's FF00 printer connections. FF01
+cgo enables ALLBlue v0.2.1 for the manager's FF00 printer connections. FF01
 notifications supply individual Read packets and FF02 carries writes. ALLBlue
 handles chunking and optional FF03 flow control. Custom service-only UUIDs,
 explicit TinyGo adapters, raw device handles and service inspection continue
@@ -25,7 +25,7 @@ beside your executable. macOS requires the platform SDK and CoreBluetooth. Ship 
 with your application and configure its runtime library search path.
 
 Applications enabling the tag should run
-`go get github.com/fewensa/allblue/go@v0.2.0` in their own module, stage the
+`go get github.com/fewensa/allblue/go@v0.2.1` in their own module, stage the
 library as above, and build with `go build -tags=allblue`. The alternate
 allblue.mod and allblue.sum bind this checkout's tagged tests without raising
 the default SDK's Go toolchain requirement.
