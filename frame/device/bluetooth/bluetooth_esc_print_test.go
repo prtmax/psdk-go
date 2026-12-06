@@ -37,6 +37,8 @@ func (l *ESCPrintListener) OnConnectionStateChanged(device *types.BluetoothDevic
 
 // TestESCBluetoothPrint 测试ESC蓝牙打印
 func TestESCBluetoothPrint(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	fmt.Println("🚀 开始ESC蓝牙打印测试")
 	fmt.Println("=================================")
 

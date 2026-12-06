@@ -1,4 +1,9 @@
 # psdk-go
+
+Go 1.22 or newer is required. Run the default test suite with `go test -p 2 ./...`.
+On a host with a Bluetooth adapter and the test printers, run the physical-device
+tests with `PSDK_GO_TEST_BLUETOOTH_HARDWARE=1 go test -p 2 ./frame/device/bluetooth`.
+
 ### Optional ALLBlue BLE transport
 
 The default build uses TinyGo. On desktop hosts, the `allblue` build tag with
@@ -15,7 +20,7 @@ make allblue-native
 native="$PWD/native/$(go env GOOS)_$(go env GOARCH)"
 export CGO_ENABLED=1 CGO_LDFLAGS="-L$native"
 if [ "$(go env GOOS)" = darwin ]; then export DYLD_LIBRARY_PATH="$native"; fi
-go test -p 2 -modfile=allblue.mod -tags=allblue ./frame/device/bluetooth/manager
+go test -p 2 -tags=allblue ./frame/device/bluetooth/manager
 ```
 
 The staging target verifies the archive against the checked-in SHA-256 before
@@ -24,8 +29,6 @@ use Git Bash with MinGW objdump and dlltool (or set OBJDUMP and DLLTOOL for your
 beside your executable. macOS requires the platform SDK and CoreBluetooth. Ship liballblue.dylib
 with your application and configure its runtime library search path.
 
-Applications enabling the tag should run
-`go get github.com/fewensa/allblue/go@v0.2.9` in their own module, stage the
-library as above, and build with `go build -tags=allblue`. The alternate
-allblue.mod and allblue.sum bind this checkout's tagged tests without raising
-the default SDK's Go toolchain requirement.
+Both transports use the standard `go.mod` and `go.sum`. Applications enabling the
+tag should stage the native library as above and build with
+`go build -tags=allblue`.
