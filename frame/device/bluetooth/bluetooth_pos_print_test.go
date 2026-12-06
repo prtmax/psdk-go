@@ -38,6 +38,8 @@ func (l *POSPrintListener) OnConnectionStateChanged(device *types.BluetoothDevic
 
 // TestPOSBluetoothPrint 测试POS蓝牙打印
 func TestPOSBluetoothPrint(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	fmt.Println("🚀 开始POS蓝牙打印测试")
 	fmt.Println("=================================")
 
@@ -225,6 +227,8 @@ func TestPOSBluetoothPrint(t *testing.T) {
 
 // TestPOSBluetoothSimplePrint 测试简单的POS蓝牙打印
 func TestPOSBluetoothSimplePrint(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	fmt.Println("🚀 开始简单POS蓝牙打印测试")
 	fmt.Println("=================================")
 
@@ -310,6 +314,8 @@ func TestPOSBluetoothSimplePrint(t *testing.T) {
 
 // TestPOSBluetoothPageMode 测试POS页面模式打印
 func TestPOSBluetoothPageMode(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	fmt.Println("🚀 开始POS页面模式蓝牙打印测试")
 	fmt.Println("=================================")
 

@@ -18,7 +18,7 @@ machine_386 := i386
 machine_arm64 := arm64
 target := $(target_$(GOOS)_$(GOARCH))
 unixlib := $(if $(filter darwin,$(GOOS)),liballblue.dylib,liballblue.a)
-asset := allblue-v0.2.1-$(target).$(if $(filter windows,$(GOOS)),zip,tar.gz)
+asset := allblue-v0.2.9-$(target).$(if $(filter windows,$(GOOS)),zip,tar.gz)
 NATIVE_DIR ?= $(CURDIR)/native/$(GOOS)_$(GOARCH)
 
 .PHONY: allblue-native
@@ -26,8 +26,8 @@ allblue-native:
 	@set -eu; test -n "$(target)" || { echo "Unsupported target $(GOOS)/$(GOARCH)" >&2; exit 1; }; \
 	mkdir -p "$(NATIVE_DIR)"; stage=$$(mktemp -d "$(NATIVE_DIR)/stage.XXXXXXXX"); \
 	trap 'rm -rf "$$stage"' EXIT; \
-	pin=$$(awk -v asset="$(asset)" '$$2 == asset {print $$1}' allblue-v0.2.1.sha256); \
-	curl -fsSL --retry 2 -o "$$stage/archive" "https://github.com/fewensa/allblue/releases/download/v0.2.1/$(asset)"; \
+	pin=$$(awk -v asset="$(asset)" '$$2 == asset {print $$1}' allblue-v0.2.9.sha256); \
+	curl -fsSL --retry 2 -o "$$stage/archive" "https://github.com/fewensa/allblue/releases/download/v0.2.9/$(asset)"; \
 	actual=$$(openssl dgst -sha256 -r "$$stage/archive" | cut -d' ' -f1); \
 	test "$$actual" = "$$pin" || { echo "Checksum mismatch for $(asset)" >&2; exit 1; }; \
 	if test "$(GOOS)" = windows; then \

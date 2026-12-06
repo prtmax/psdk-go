@@ -16,10 +16,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.23.x'
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
       - if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y libdbus-1-dev
-      - run: go test -p 2 -run '^$' ./frame/device/...
+      - run: go test -p 2 ./...
       - run: |
           make allblue-native
           native="$PWD/native/$(go env GOOS)_$(go env GOARCH)"
@@ -27,5 +28,5 @@ jobs:
           if [[ "$RUNNER_OS" == macOS ]]; then export DYLD_LIBRARY_PATH="$native"; fi
           if [[ "$RUNNER_OS" == Windows ]]; then native=$(cygpath -m "$native"); fi
           export CGO_ENABLED=1 CGO_LDFLAGS="-L$native"
-          go test -p 2 -tags allblue -modfile=allblue.mod -run '^$' ./frame/device/...
-          go test -p 2 -tags allblue -modfile=allblue.mod ./frame/device/bluetooth/manager
+          go test -p 2 -tags allblue -run '^$' ./frame/device/...
+          go test -p 2 -tags allblue ./frame/device/bluetooth/manager

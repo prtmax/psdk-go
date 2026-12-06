@@ -39,6 +39,8 @@ func (l *CPCLPrintListener) OnConnectionStateChanged(device *types.BluetoothDevi
 
 // TestCPCLBluetoothPrint 测试CPCL蓝牙打印
 func TestCPCLBluetoothPrint(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	fmt.Println("🚀 开始CPCL蓝牙打印测试")
 	fmt.Println("=================================")
 

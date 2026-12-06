@@ -39,6 +39,8 @@ func (l *TSPLPrintListener) OnConnectionStateChanged(device *types.BluetoothDevi
 
 // TestTSPLBluetoothPrint 测试TSPL蓝牙打印
 func TestTSPLBluetoothPrint(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	fmt.Println("🚀 开始TSPL蓝牙打印测试")
 	fmt.Println("=================================")
 
@@ -248,6 +250,8 @@ func TestTSPLBluetoothPrint(t *testing.T) {
 
 // TestTSPLBluetoothSimplePrint 测试简单的TSPL蓝牙打印
 func TestTSPLBluetoothSimplePrint(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	fmt.Println("🚀 开始简单TSPL蓝牙打印测试")
 	fmt.Println("=================================")
 
@@ -351,6 +355,8 @@ func TestTSPLBluetoothSimplePrint(t *testing.T) {
 
 // TestTSPLBluetoothStatusQuery 测试TSPL状态查询
 func TestTSPLBluetoothStatusQuery(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	fmt.Println("🚀 开始TSPL状态查询蓝牙测试")
 	fmt.Println("=================================")
 

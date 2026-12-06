@@ -2,6 +2,7 @@ package bluetooth
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,13 @@ import (
 	"github.com/prtmax/psdk-go/frame/device/bluetooth/manager"
 	"github.com/prtmax/psdk-go/frame/device/bluetooth/types"
 )
+
+func requireBluetoothHardware(t *testing.T) {
+	t.Helper()
+	if os.Getenv("PSDK_GO_TEST_BLUETOOTH_HARDWARE") != "1" {
+		t.Skip("set PSDK_GO_TEST_BLUETOOTH_HARDWARE=1 to run with Bluetooth hardware")
+	}
+}
 
 // MockConnectListener 模拟连接监听器
 type MockConnectListener struct {
@@ -60,6 +68,8 @@ func (m *MockDiscoveryListener) OnDeviceFound(device *types.BluetoothDevice) {
 
 // TestBluetoothManager 测试蓝牙管理器
 func TestBluetoothManager(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	bm := manager.GetInstance()
 
 	// 测试初始化
@@ -79,6 +89,8 @@ func TestBluetoothManager(t *testing.T) {
 
 // TestDeviceDiscovery 测试设备扫描
 func TestDeviceDiscovery(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	bm := manager.GetInstance()
 	err := bm.Initialize()
 	if err != nil {
@@ -130,6 +142,8 @@ func TestDeviceDiscovery(t *testing.T) {
 
 // TestBluetoothConnection 测试蓝牙连接 (现在只支持BLE)
 func TestBluetoothConnection(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	bm := manager.GetInstance()
 	err := bm.Initialize()
 	if err != nil {
@@ -184,6 +198,8 @@ func TestBluetoothConnection(t *testing.T) {
 
 // TestBLEConnection 测试BLE连接
 func TestBLEConnection(t *testing.T) {
+	requireBluetoothHardware(t)
+
 	bm := manager.GetInstance()
 	err := bm.Initialize()
 	if err != nil {
