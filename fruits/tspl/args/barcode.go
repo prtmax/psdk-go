@@ -91,13 +91,13 @@ func (t *TBarCode) Clause() *command.Clause {
 		t.Header(),
 		t.X,
 		t.Y,
-		t.CodeType,
+		quotedText.Replace(t.CodeType),
 		t.Height,
 		t.Readable,
 		t.Rotation,
 		t.Narrow,
 		t.Wide,
-		t.Content,
+		quotedText.Replace(t.Content),
 	)
 
 	return command.TextClause(cmd)

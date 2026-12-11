@@ -17,6 +17,13 @@ func TestCPCLQueriesMatchRustAndDart(t *testing.T) {
 	}
 }
 
+func TestDartInterleavedBarcode(t *testing.T) {
+	got := cpclargs.NewCBar().SetCodeType(types.I2OF5).SetLineWidth(2).SetHeight(30).SetContent("123456").Clause().String()
+	if want := "B I2OF5 2 2 30 0 0 123456"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 func TestCPCLFeedAndStylesMatchRustAndDart(t *testing.T) {
 	b := Generic(NewMockConnectedDevice("style"))
 	b.Feed().Bold(true).Underline(false).Underline(true)

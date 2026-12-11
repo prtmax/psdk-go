@@ -30,25 +30,49 @@ const (
 	UseRedColor
 	ReadModelSetting
 	ReadVersionSetting
+	ReadBLEMAC
+	ReadBluetoothModule
+	ReadBluetoothName
+	ReadBluetoothVersion
+	ReadFlashSpace
+	ReadDRAMFileList
+	ReadDRAMSpace
+	ReadFlashFileList
+	ReadPowerOffTime
+	ReadPrinterBase
+	ReadPrintMileage
+	ReadWiFiVersion
 )
 
 var vendorActionHeaders = [...]string{
-	FactoryReset:        "RESET FACTORY",
-	DetectPaperGap:      "GAPDETECT",
-	ReadHardwareVersion: "READC HW_VERSION",
-	ReadFirmwareVersion: "READC VERSION",
-	ReadProductID:       "READC PRDOCUTID", // Spelled this way by the printer firmware.
-	ReadSerialSetting:   `OUT GETSETTING$("SYSTEM","INFORMATION","SERIAL")`,
-	ReadBatteryLevel:    "READC BATTERY_LEVEL",
-	ReadDeviceState:     "READSTA ",
-	ReadMiddleSensor:    "READC MDDLE",
-	ReadRibbonEnd:       "DIAGNOSTIC REPORT RIBBONEND",
-	UseGBKCodePage:      "CODEPAGE 936",
-	UseUTF8CodePage:     "CODEPAGE UTF-8",
-	UseBlackColor:       "SETCOLOR BLACK",
-	UseRedColor:         "SETCOLOR RED",
-	ReadModelSetting:    `OUT GETSETTING$("SYSTEM","INFORMATION","MODEL")`,
-	ReadVersionSetting:  `OUT GETSETTING$("SYSTEM","INFORMATION","VERSION")`,
+	FactoryReset:         "RESET FACTORY",
+	DetectPaperGap:       "GAPDETECT",
+	ReadHardwareVersion:  "READC HW_VERSION",
+	ReadFirmwareVersion:  "READC VERSION",
+	ReadProductID:        "READC PRDOCUTID", // Spelled this way by the printer firmware.
+	ReadSerialSetting:    `OUT GETSETTING$("SYSTEM","INFORMATION","SERIAL")`,
+	ReadBatteryLevel:     "READC BATTERY_LEVEL",
+	ReadDeviceState:      "READSTA ",
+	ReadMiddleSensor:     "READC MDDLE",
+	ReadRibbonEnd:        "DIAGNOSTIC REPORT RIBBONEND",
+	UseGBKCodePage:       "CODEPAGE 936",
+	UseUTF8CodePage:      "CODEPAGE UTF-8",
+	UseBlackColor:        "SETCOLOR BLACK",
+	UseRedColor:          "SETCOLOR RED",
+	ReadModelSetting:     `OUT GETSETTING$("SYSTEM","INFORMATION","MODEL")`,
+	ReadVersionSetting:   `OUT GETSETTING$("SYSTEM","INFORMATION","VERSION")`,
+	ReadBLEMAC:           "DIAGNOSTIC REPORT BTBLEMAC",
+	ReadBluetoothModule:  "DIAGNOSTIC REPORT BTMODULE",
+	ReadBluetoothName:    "DIAGNOSTIC REPORT BTNAME",
+	ReadBluetoothVersion: "DIAGNOSTIC REPORT BTVERSION",
+	ReadFlashSpace:       "DIAGNOSTIC REPORT FPHYSPACE",
+	ReadDRAMFileList:     "DIAGNOSTIC REPORT DFILELIST",
+	ReadDRAMSpace:        "DIAGNOSTIC REPORT DPHYSPACE",
+	ReadFlashFileList:    "DIAGNOSTIC REPORT FFILELIST",
+	ReadPowerOffTime:     "READC OFFTIME",
+	ReadPrinterBase:      "DIAGNOSTIC REPORT PRINTERBASE",
+	ReadPrintMileage:     "DIAGNOSTIC REPORT MILAGE",
+	ReadWiFiVersion:      "DIAGNOSTIC REPORT WIFIVERSION",
 }
 
 // AppendCommand appends one complete TSPL command, including CRLF.
@@ -65,6 +89,22 @@ func (b *BasicTSPL) VendorAction(a VendorAction) error {
 	}
 	b.commander.PushText(vendorActionHeaders[a])
 	return nil
+}
+
+// SetVendorPowerOffTime emits the WRITEC dialect used by the Java SDK. It is
+// distinct from the SET OFFTIME command supported by the original Go API.
+func (b *BasicTSPL) SetVendorPowerOffTime(minutes uint16) *BasicTSPL {
+	b.commander.PushText(fmt.Sprintf("WRITEC OFFTIME,%d", minutes))
+	return b
+}
+
+// AppendImmediateStatus emits the binary ESC ! ? status request used by the
+// Java TSPL SDK. Unlike a text query it must not acquire a CRLF terminator.
+func AppendImmediateStatus(dst []byte) []byte { return append(dst, 0x1b, 0x21, 0x3f) }
+
+func (b *BasicTSPL) ImmediateStatus() *BasicTSPL {
+	b.commander.PushBinaryWithNewline(AppendImmediateStatus(nil), false)
+	return b
 }
 
 func (b *BasicTSPL) SetGapDetection(enabled bool) *BasicTSPL {

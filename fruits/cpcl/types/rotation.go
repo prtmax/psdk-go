@@ -44,6 +44,8 @@ const (
 	UPCA CodeType = "UPCA"
 	// UPCE UPCE条码
 	UPCE CodeType = "UPCE"
+	// I2OF5 is Interleaved 2 of 5, also exposed by the Dart protocol.
+	I2OF5 CodeType = "I2OF5"
 )
 
 // String 返回条码类型字符串

@@ -42,6 +42,37 @@ func TestTSPLDownloadsComposeWithTextCommands(t *testing.T) {
 	}
 }
 
+func TestJavaTSPLDiagnosticCommands(t *testing.T) {
+	for action, want := range map[VendorAction]string{
+		ReadBLEMAC:           "DIAGNOSTIC REPORT BTBLEMAC",
+		ReadBluetoothModule:  "DIAGNOSTIC REPORT BTMODULE",
+		ReadBluetoothName:    "DIAGNOSTIC REPORT BTNAME",
+		ReadBluetoothVersion: "DIAGNOSTIC REPORT BTVERSION",
+		ReadFlashSpace:       "DIAGNOSTIC REPORT FPHYSPACE",
+		ReadDRAMFileList:     "DIAGNOSTIC REPORT DFILELIST",
+		ReadDRAMSpace:        "DIAGNOSTIC REPORT DPHYSPACE",
+		ReadFlashFileList:    "DIAGNOSTIC REPORT FFILELIST",
+		ReadPowerOffTime:     "READC OFFTIME",
+		ReadPrinterBase:      "DIAGNOSTIC REPORT PRINTERBASE",
+		ReadPrintMileage:     "DIAGNOSTIC REPORT MILAGE",
+		ReadWiFiVersion:      "DIAGNOSTIC REPORT WIFIVERSION",
+	} {
+		got, err := action.AppendCommand(nil)
+		if err != nil || string(got) != want+"\r\n" {
+			t.Fatalf("action %d: %q %v", action, got, err)
+		}
+	}
+	b := &BasicTSPL{commander: command.MakeCommander()}
+	b.SetVendorPowerOffTime(17)
+	if got := b.Command().String(); got != "WRITEC OFFTIME,17\r\n" {
+		t.Fatalf("power-off: %q", got)
+	}
+	b.ImmediateStatus()
+	if got := b.Command().String(); got != "WRITEC OFFTIME,17\r\n\x1b\x21\x3f" {
+		t.Fatalf("immediate status: %q", got)
+	}
+}
+
 func TestVendorTSPLWire(t *testing.T) {
 	b := &BasicTSPL{commander: command.MakeCommander()}
 	for _, a := range []VendorAction{UseUTF8CodePage, UseRedColor, ReadSerialSetting, ReadDeviceState} {
