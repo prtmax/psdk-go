@@ -91,8 +91,5 @@ func (e *EBackLineDot) Header() []byte {
 
 // Clause 生成命令子句
 func (e *EBackLineDot) Clause() *command.Clause {
-	data := make([]byte, 3)
-	copy(data[0:2], e.Header())
-	data[2] = byte(e.Dot)
-	return command.BinaryClause(data)
+	return command.BinaryClause([]byte{0x10, 0xff, 0x81, byte(e.Dot)})
 }

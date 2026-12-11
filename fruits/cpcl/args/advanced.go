@@ -42,11 +42,8 @@ func (c *CPageMode) Header() string {
 
 // Clause 生成命令子句
 func (c *CPageMode) Clause() *command.Clause {
-	// 页面模式的特殊处理逻辑
-	// 如果location > 0，需要预先添加GAP和FORM命令
-	if c.Location > 0 {
-		// 这里简化处理，实际应该通过命令链处理
-		return command.TextClause("")
+	if c.Location == Skip {
+		return command.TextClause("GAP-SENSE\r\nFORM")
 	}
 	return command.TextClause("")
 }

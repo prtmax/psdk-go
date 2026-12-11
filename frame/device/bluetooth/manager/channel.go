@@ -72,11 +72,28 @@ func (bc *BluetoothConnection) receivePackets(session context.Context, queue cha
 	}
 }
 
-func writePacket(ch packetChannel, timeout time.Duration, data []byte) (types.WriteReporter, error) {
+func writePacket(ctx context.Context, ch packetChannel, data []byte) (types.WriteReporter, error) {
+	deadline, _ := ctx.Deadline()
 	var count int
-	err := ch.SetWriteDeadline(time.Now().Add(timeout))
+	err := ch.SetWriteDeadline(deadline)
 	if err == nil {
+		var canceled chan struct{}
+		if ctx.Done() != nil {
+			canceled = make(chan struct{})
+			stop := context.AfterFunc(ctx, func() {
+				_ = ch.SetWriteDeadline(time.Now())
+				close(canceled)
+			})
+			defer func() {
+				if !stop() {
+					<-canceled
+				}
+			}()
+		}
 		count, err = ch.Write(data)
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			err = ctxErr
+		}
 	}
 	if err != nil {
 		return types.WriteReporter{BytesWritten: count, Error: err.Error()}, err

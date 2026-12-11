@@ -98,6 +98,11 @@ func (t *TImage) Header() string {
 
 // Clause 生成命令子句
 func (t *TImage) Clause() *command.Clause {
+	return command.BinaryClause(t.AppendTo(nil))
+}
+
+// AppendTo appends the BITMAP command, payload and trailing CRLF.
+func (t *TImage) AppendTo(dst []byte) []byte {
 	// 计算字节宽度
 	var byteWidth int
 	if t.Width%8 == 0 {
@@ -116,13 +121,10 @@ func (t *TImage) Clause() *command.Clause {
 	}
 
 	// 组合命令和图片数据
-	combinedData := make([]byte, 0)
-	combinedData = append(combinedData, []byte(cmd)...)
-	combinedData = append(combinedData, byte(','))
-	combinedData = append(combinedData, t.ImageData...)
-	combinedData = append(combinedData, []byte("\r\n")...)
-
-	return command.BinaryClause(combinedData)
+	dst = append(dst, cmd...)
+	dst = append(dst, ',')
+	dst = append(dst, t.ImageData...)
+	return append(dst, '\r', '\n')
 }
 
 // TPutImage TSPL放置图片参数
@@ -193,13 +195,6 @@ func (t *TDownloadBmp) Header() string {
 
 // Clause 生成命令子句
 func (t *TDownloadBmp) Clause() *command.Clause {
-	cmd := fmt.Sprintf("%s \"%s\",%d", t.Header(), t.FileName, len(t.ImageData))
-
-	// 组合命令和图片数据
-	combinedData := make([]byte, 0)
-	combinedData = append(combinedData, []byte(cmd)...)
-	combinedData = append(combinedData, []byte("\r\n")...)
-	combinedData = append(combinedData, t.ImageData...)
-
-	return command.BinaryClause(combinedData)
+	data, _ := t.AppendTo(nil)
+	return command.BinaryClause(data)
 }

@@ -15,7 +15,6 @@ import (
 var (
 	escProtocolHeader = []byte{0x10, 0xFF, 0xFE, 0x01}
 	escProtocolFooter = []byte{0x10, 0xFF, 0xFE, 0x45}
-	escDefaultTail    = []byte{0x0D, 0x0A}
 )
 
 type escProtocolCommand struct {
@@ -24,9 +23,6 @@ type escProtocolCommand struct {
 
 func (c *escProtocolCommand) Binary() []byte {
 	raw := c.inner.Binary()
-	for bytes.HasSuffix(raw, escDefaultTail) {
-		raw = raw[:len(raw)-len(escDefaultTail)]
-	}
 
 	// 检查raw是否已经以escProtocolHeader开头（避免重复包头）
 	// 如果raw已包含包头，则直接添加包尾；否则前后都添加
@@ -113,7 +109,7 @@ func (b *BasicESC) Commander() *command.Commander {
 
 // Command 获取当前命令
 func (b *BasicESC) Command() command.Command {
-	return &escProtocolCommand{inner: b.commander.Command()}
+	return &escProtocolCommand{inner: b.StandaloneCommand()}
 }
 
 // ConnectedDevice 获取连接设备
@@ -244,9 +240,16 @@ func (b *BasicESC) PaperType(paperType *escArgs.EPaperType) *BasicESC {
 	return b.AdvancedPaperType(paperType)
 }
 
-// PaperTypeQ3 查询Q3纸张类型 - 简化版本
+// PaperTypeQ3 sets the default Q3 media type (continuous).
 func (b *BasicESC) PaperTypeQ3() *BasicESC {
-	return b.QueryPaperTypeQ3()
+	return b.SetPaperTypeQ3(escArgs.Q3Continuous)
+}
+
+func (b *BasicESC) SetPaperTypeQ3(media escArgs.PaperTypeQ3) *BasicESC {
+	arg := escArgs.NewEPaperTypeQ3()
+	arg.PaperType = media
+	b.commander.PushClause(arg.Clause())
+	return b
 }
 
 // GetPaperTypeQ3 获取Q3纸张类型 - 简化版本
@@ -377,7 +380,7 @@ func (b *BasicESC) safeCheck() error {
 func (b *BasicESC) FeedDots(dots int) *BasicESC {
 	lineDot := escArgs.NewELineDot().SetDot(dots)
 	clause := lineDot.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -385,7 +388,7 @@ func (b *BasicESC) FeedDots(dots int) *BasicESC {
 func (b *BasicESC) BackFeedDots(dots int) *BasicESC {
 	backLineDot := escArgs.NewEBackLineDot().SetDot(dots)
 	clause := backLineDot.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -393,7 +396,7 @@ func (b *BasicESC) BackFeedDots(dots int) *BasicESC {
 func (b *BasicESC) SetThickness(thickness int) *BasicESC {
 	thicknessArg := escArgs.NewEThickness().SetThickness(thickness)
 	clause := thicknessArg.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -401,7 +404,7 @@ func (b *BasicESC) SetThickness(thickness int) *BasicESC {
 func (b *BasicESC) DrawLine(x, y int) *BasicESC {
 	line := escArgs.NewELine().SetPosition(x, y)
 	clause := line.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -409,7 +412,7 @@ func (b *BasicESC) DrawLine(x, y int) *BasicESC {
 func (b *BasicESC) SetLocation(location escArgs.Location) *BasicESC {
 	locationArg := escArgs.NewELocation().SetLocation(location)
 	clause := locationArg.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -417,7 +420,7 @@ func (b *BasicESC) SetLocation(location escArgs.Location) *BasicESC {
 func (b *BasicESC) SetPosition(x, y int) *BasicESC {
 	position := escArgs.NewEPosition().SetPosition(x, y)
 	clause := position.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -440,7 +443,7 @@ func (b *BasicESC) RightAlign() *BasicESC {
 func (b *BasicESC) EnablePrinter() *BasicESC {
 	enable := escArgs.NewEEnable()
 	clause := enable.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -448,7 +451,7 @@ func (b *BasicESC) EnablePrinter() *BasicESC {
 func (b *BasicESC) CutPaper() *BasicESC {
 	cut := escArgs.NewECut()
 	clause := cut.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -456,7 +459,7 @@ func (b *BasicESC) CutPaper() *BasicESC {
 func (b *BasicESC) QueryBattery() *BasicESC {
 	battery := escArgs.NewEBatteryVolume()
 	clause := battery.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -464,7 +467,7 @@ func (b *BasicESC) QueryBattery() *BasicESC {
 func (b *BasicESC) QueryState() *BasicESC {
 	state := escArgs.NewEState()
 	clause := state.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -472,7 +475,7 @@ func (b *BasicESC) QueryState() *BasicESC {
 func (b *BasicESC) QuerySN() *BasicESC {
 	sn := escArgs.NewESN()
 	clause := sn.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -480,7 +483,7 @@ func (b *BasicESC) QuerySN() *BasicESC {
 func (b *BasicESC) QueryVersion() *BasicESC {
 	version := escArgs.NewEVersion()
 	clause := version.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -488,7 +491,7 @@ func (b *BasicESC) QueryVersion() *BasicESC {
 func (b *BasicESC) QueryInfo() *BasicESC {
 	info := escArgs.NewEInfo()
 	clause := info.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -496,7 +499,7 @@ func (b *BasicESC) QueryInfo() *BasicESC {
 func (b *BasicESC) QueryMac() *BasicESC {
 	mac := escArgs.NewEMac()
 	clause := mac.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -504,7 +507,7 @@ func (b *BasicESC) QueryMac() *BasicESC {
 func (b *BasicESC) QueryName() *BasicESC {
 	name := escArgs.NewEName()
 	clause := name.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -512,7 +515,7 @@ func (b *BasicESC) QueryName() *BasicESC {
 func (b *BasicESC) QueryModel() *BasicESC {
 	model := escArgs.NewEModel()
 	clause := model.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -520,7 +523,7 @@ func (b *BasicESC) QueryModel() *BasicESC {
 func (b *BasicESC) QueryPrinterVersion() *BasicESC {
 	version := escArgs.NewEPrinterVersion()
 	clause := version.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -528,7 +531,7 @@ func (b *BasicESC) QueryPrinterVersion() *BasicESC {
 func (b *BasicESC) WakeupPrinter() *BasicESC {
 	wakeup := escArgs.NewEWakeup()
 	clause := wakeup.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -536,7 +539,7 @@ func (b *BasicESC) WakeupPrinter() *BasicESC {
 func (b *BasicESC) StopPrinting() *BasicESC {
 	stop := escArgs.NewEStopJob()
 	clause := stop.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -544,7 +547,7 @@ func (b *BasicESC) StopPrinting() *BasicESC {
 func (b *BasicESC) LearnGap() *BasicESC {
 	learn := escArgs.NewELearnLabelGap()
 	clause := learn.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -552,7 +555,7 @@ func (b *BasicESC) LearnGap() *BasicESC {
 func (b *BasicESC) QueryNfcUID() *BasicESC {
 	nfc := escArgs.NewENfcUID()
 	clause := nfc.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -560,7 +563,7 @@ func (b *BasicESC) QueryNfcUID() *BasicESC {
 func (b *BasicESC) QueryNfcPaper() *BasicESC {
 	nfc := escArgs.NewENfcPaper()
 	clause := nfc.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -568,7 +571,7 @@ func (b *BasicESC) QueryNfcPaper() *BasicESC {
 func (b *BasicESC) QueryNfcUsedLength() *BasicESC {
 	nfc := escArgs.NewENfcUsedLength()
 	clause := nfc.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -576,23 +579,20 @@ func (b *BasicESC) QueryNfcUsedLength() *BasicESC {
 func (b *BasicESC) QueryNfcRestLength() *BasicESC {
 	nfc := escArgs.NewENfcRestLength()
 	clause := nfc.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // QueryPaperTypeQ3 快捷查询Q3纸张类型
 func (b *BasicESC) QueryPaperTypeQ3() *BasicESC {
-	paperType := escArgs.NewEPaperTypeQ3()
-	clause := paperType.Clause()
-	b.commander.PushText(clause.String())
-	return b
+	return b.GetPaperTypeQ3Info()
 }
 
 // GetPaperTypeQ3Info 快捷获取Q3纸张类型信息
 func (b *BasicESC) GetPaperTypeQ3Info() *BasicESC {
 	paperType := escArgs.NewEGetPaperTypeQ3()
 	clause := paperType.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -600,7 +600,7 @@ func (b *BasicESC) GetPaperTypeQ3Info() *BasicESC {
 func (b *BasicESC) QueryShutdownTime() *BasicESC {
 	time := escArgs.NewEGetShutdownTime()
 	clause := time.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -611,7 +611,7 @@ func (b *BasicESC) QueryShutdownTime() *BasicESC {
 func (b *BasicESC) AdvancedLineDot(dot int) *BasicESC {
 	lineDot := escArgs.NewELineDot().SetDot(dot)
 	clause := lineDot.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
@@ -619,98 +619,98 @@ func (b *BasicESC) AdvancedLineDot(dot int) *BasicESC {
 func (b *BasicESC) AdvancedBackLineDot(dot int) *BasicESC {
 	backLineDot := escArgs.NewEBackLineDot().SetDot(dot)
 	clause := backLineDot.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedLine 高级线条 - 使用参数对象构造
 func (b *BasicESC) AdvancedLine(line *escArgs.ELine) *BasicESC {
 	clause := line.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedThickness 高级线条粗细 - 使用参数对象构造
 func (b *BasicESC) AdvancedThickness(thickness *escArgs.EThickness) *BasicESC {
 	clause := thickness.Clause()
-	b.commander.PushBinaryWithNewline([]byte(clause.String()), false)
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedLocation 高级打印位置 - 使用参数对象构造
 func (b *BasicESC) AdvancedLocation(location *escArgs.ELocation) *BasicESC {
 	clause := location.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedPosition 高级位置设置 - 使用参数对象构造
 func (b *BasicESC) AdvancedPosition(position *escArgs.EPosition) *BasicESC {
 	clause := position.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedImage 高级图片 - 使用参数对象构造
 func (b *BasicESC) AdvancedImage(image *escArgs.EImage) *BasicESC {
 	clause := image.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedImageGray 高级灰度图片 - 使用参数对象构造
 func (b *BasicESC) AdvancedImageGray(image *escArgs.EImageGray) *BasicESC {
 	clause := image.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedPaperType 高级纸张类型 - 使用参数对象构造
 func (b *BasicESC) AdvancedPaperType(paperType *escArgs.EPaperType) *BasicESC {
 	clause := paperType.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedSetCurrentTime 高级设置当前时间 - 使用参数对象构造
 func (b *BasicESC) AdvancedSetCurrentTime(time *escArgs.ESetCurrentTime) *BasicESC {
 	clause := time.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedSetShutdownTime 高级设置关机时间 - 使用参数对象构造
 func (b *BasicESC) AdvancedSetShutdownTime(time *escArgs.ESetShutdownTime) *BasicESC {
 	clause := time.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedEnableGray 高级启用灰度 - 使用参数对象构造
 func (b *BasicESC) AdvancedEnableGray(enable *escArgs.EEnableGray) *BasicESC {
 	clause := enable.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedLineDotCut 高级点行进纸并切纸 - 使用参数对象构造
 func (b *BasicESC) AdvancedLineDotCut(cut *escArgs.ELineDotCut) *BasicESC {
 	clause := cut.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedBTType 高级设置蓝牙类型 - 使用参数对象构造
 func (b *BasicESC) AdvancedBTType(btType *escArgs.EBTType) *BasicESC {
 	clause := btType.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 
 // AdvancedNN 高级设置NN参数 - 使用参数对象构造
 func (b *BasicESC) AdvancedNN(nn *escArgs.ENN) *BasicESC {
 	clause := nn.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(clause)
 	return b
 }
 

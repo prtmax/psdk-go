@@ -2,9 +2,11 @@ package args
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/prtmax/psdk-go/frame/father/command"
 	"github.com/prtmax/psdk-go/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/internal/printertext"
 )
 
 // CText CPCL文本参数
@@ -86,29 +88,41 @@ func (c *CText) Header() string {
 
 // Clause 生成命令子句
 func (c *CText) Clause() *command.Clause {
-	// 处理前置参数（加粗、下划线、放大等）
+	var text strings.Builder
+	write := func(arg BasicCPCLArg) {
+		text.WriteString(arg.Clause().String())
+		if arg.Newline() {
+			text.WriteString("\r\n")
+		}
+	}
+	for _, arg := range c.prependArgs {
+		write(arg)
+	}
 	if c.Bold != nil {
-		bold := NewCBold().SetBold(*c.Bold)
-		c.Prepend(bold)
+		write(NewCBold().SetBold(*c.Bold))
 	}
 	if c.Underline != nil {
-		underline := NewCUnderline().SetUnderline(*c.Underline)
-		c.Prepend(underline)
+		write(NewCUnderline().SetUnderline(*c.Underline))
 	}
 	if c.Mag != nil {
-		mag := NewCMag().SetFont(c.Font)
-		c.Prepend(mag)
+		font := c.Font
+		if !*c.Mag {
+			font.Ex, font.Ey = 1, 1
+		}
+		write(NewCMag().SetFont(font))
 	}
 
-	// 构建CPCL命令
-	cmd := fmt.Sprintf("%s %d %d %d %d %s",
+	fmt.Fprintf(&text, "%s %d %d %d %d %s",
 		c.Header(),
 		c.Font.Family,
 		c.Font.Size,
 		c.TextX,
 		c.TextY,
-		c.Content,
+		printertext.Encode(c.Content, c.Charset),
 	)
-
-	return command.TextClause(cmd)
+	for _, arg := range c.appendArgs {
+		text.WriteString("\r\n")
+		text.WriteString(arg.Clause().String())
+	}
+	return command.TextClause(text.String())
 }

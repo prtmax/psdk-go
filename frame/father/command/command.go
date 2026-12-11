@@ -31,7 +31,8 @@ type Command interface {
 }
 
 type _DefaultCommand struct {
-	clauses *list.List
+	clauses              *list.List
+	omitTrailingNewlines bool
 }
 
 func DefaultCommand(clauses *list.List) *_DefaultCommand {
@@ -39,9 +40,15 @@ func DefaultCommand(clauses *list.List) *_DefaultCommand {
 }
 
 func (receiver _DefaultCommand) Binary() []byte {
+	var stop *list.Element
+	if receiver.omitTrailingNewlines {
+		for e := receiver.clauses.Back(); e != nil && e.Value.(*Clause).type_ == ClauseTypeNewline; e = e.Prev() {
+			stop = e
+		}
+	}
 	buffer := bytes.NewBuffer([]byte{})
 
-	for i := receiver.clauses.Front(); i != nil; i = i.Next() {
+	for i := receiver.clauses.Front(); i != stop; i = i.Next() {
 		clause := i.Value.(*Clause)
 		switch clause.type_ {
 		case ClauseTypeText:

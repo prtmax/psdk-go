@@ -2,7 +2,9 @@ package manager
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"sync"
 	"time"
@@ -17,7 +19,7 @@ import (
 // BluetoothConnection 基于tinygo.org/x/bluetooth的蓝牙连接实现
 type BluetoothConnection struct {
 	mutex               sync.RWMutex
-	writeMu             sync.Mutex
+	writeGate           chan struct{}
 	session             context.Context
 	cancel              context.CancelFunc
 	open                channelOpener
@@ -44,6 +46,7 @@ func NewBluetoothConnection(adapter *bluetooth.Adapter, device *bluetoothTypes.B
 		listener:       listener,
 		state:          bluetoothTypes.StateDisconnected,
 		readQueue:      make(chan []byte, 100),
+		writeGate:      make(chan struct{}, 1),
 		writeTimeout:   time.Second * 5,
 		readTimeout:    time.Second * 5,
 		connectTimeout: time.Second * 10,
@@ -295,17 +298,34 @@ func (bc *BluetoothConnection) SetState(state bluetoothTypes.ConnectionState) {
 
 // Write 实现ConnectedDevice接口的写方法
 func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
-	bc.writeMu.Lock()
-	defer bc.writeMu.Unlock()
+	bc.mutex.RLock()
+	timeout := bc.writeTimeout
+	bc.mutex.RUnlock()
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return bc.WriteContext(ctx, data)
+}
+
+// WriteContext uses ctx for the complete write. The native characteristic
+// implementation can only observe cancellation between platform GATT calls.
+func (bc *BluetoothConnection) WriteContext(ctx context.Context, data []byte) (types.WriteReporter, error) {
+	select {
+	case <-ctx.Done():
+		return types.WriteReporter{}, ctx.Err()
+	case bc.writeGate <- struct{}{}:
+		defer func() { <-bc.writeGate }()
+	}
+	if err := ctx.Err(); err != nil {
+		return types.WriteReporter{}, err
+	}
 	bc.mutex.RLock()
 	if bc.state != bluetoothTypes.StateConnected {
 		bc.mutex.RUnlock()
 		return types.WriteReporter{}, fmt.Errorf("not connected")
 	}
 	if ch := bc.channel; ch != nil {
-		timeout := bc.writeTimeout
 		bc.mutex.RUnlock()
-		return writePacket(ch, timeout, data)
+		return writePacket(ctx, ch, data)
 	}
 	defer bc.mutex.RUnlock()
 	if bc.writeCharacteristic == nil {
@@ -316,8 +336,12 @@ func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
 	const maxMTU = 20 // 默认MTU大小
 	totalBytes := len(data)
 	sentBytes := 0
+	var pacing *time.Timer
 
 	for sentBytes < totalBytes {
+		if err := ctx.Err(); err != nil {
+			return types.WriteReporter{BytesWritten: sentBytes, Error: err.Error()}, err
+		}
 		end := sentBytes + maxMTU
 		if end > totalBytes {
 			end = totalBytes
@@ -326,25 +350,38 @@ func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
 		chunk := data[sentBytes:end]
 
 		// 先尝试WriteWithoutResponse，如果不支持则使用Write
-		_, err := bc.writeCharacteristic.WriteWithoutResponse(chunk)
+		written, err := bc.writeCharacteristic.WriteWithoutResponse(chunk)
 		if err != nil {
 			// 如果WriteWithoutResponse失败，尝试使用Write
-			if writer, ok := interface{}(bc.writeCharacteristic).(interface{ Write([]byte) (int, error) }); ok {
-				_, err = writer.Write(chunk)
+			if writer, ok := interface{}(bc.writeCharacteristic).(interface{ Write([]byte) (int, error) }); ok && written == 0 {
+				written, err = writer.Write(chunk)
 			}
 			if err != nil {
 				return types.WriteReporter{
-					BytesWritten: sentBytes,
+					BytesWritten: sentBytes + written,
 					Success:      false,
 					Error:        err.Error(),
 				}, err
 			}
 		}
 
-		sentBytes += len(chunk)
+		sentBytes += written
+		if written != len(chunk) {
+			return types.WriteReporter{BytesWritten: sentBytes, Error: io.ErrShortWrite.Error()}, io.ErrShortWrite
+		}
 
-		// 短暂延迟，避免发送过快
-		time.Sleep(time.Millisecond * 10)
+		if pacing == nil {
+			pacing = time.NewTimer(10 * time.Millisecond)
+			defer pacing.Stop()
+		} else {
+			pacing.Reset(10 * time.Millisecond)
+		}
+		select {
+		case <-pacing.C:
+		case <-ctx.Done():
+			err := ctx.Err()
+			return types.WriteReporter{BytesWritten: sentBytes, Error: err.Error()}, err
+		}
 	}
 
 	reporter := types.WriteReporter{
@@ -358,19 +395,37 @@ func (bc *BluetoothConnection) Write(data []byte) (types.WriteReporter, error) {
 // Read 实现ConnectedDevice接口的读方法
 func (bc *BluetoothConnection) Read() ([]byte, error) {
 	bc.mutex.RLock()
+	timeout := bc.readTimeout
+	bc.mutex.RUnlock()
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	data, err := bc.ReadContext(ctx)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return nil, fmt.Errorf("read timeout")
+	}
+	return data, err
+}
+
+// ReadContext reads one notification and leaves the queue untouched if the
+// operation was already canceled.
+func (bc *BluetoothConnection) ReadContext(ctx context.Context) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	bc.mutex.RLock()
 	if bc.state != bluetoothTypes.StateConnected || bc.session == nil {
 		bc.mutex.RUnlock()
 		return nil, fmt.Errorf("not connected")
 	}
-	queue, session, timeout := bc.readQueue, bc.session, bc.readTimeout
+	queue, session := bc.readQueue, bc.session
 	bc.mutex.RUnlock()
 	select {
 	case <-session.Done():
 		return nil, fmt.Errorf("not connected")
 	case data := <-queue:
 		return data, nil
-	case <-time.After(timeout):
-		return nil, fmt.Errorf("read timeout")
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
 }
 

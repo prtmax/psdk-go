@@ -74,6 +74,12 @@ func (c *Commander) PushBinaryWithNewline(binary []byte, newline bool) *Commande
 	return c
 }
 
+// PushClause adds a clause as-is without synthesizing a line terminator.
+func (c *Commander) PushClause(clause *Clause) *Commander {
+	c.clauses.PushBack(clause)
+	return c
+}
+
 func (c *Commander) PushRaw(raw *args.Raw) *Commander {
 	switch raw.Mode {
 	case args.RawModeText:
@@ -102,6 +108,12 @@ func (c *Commander) Clear() *Commander {
 
 func (c *Commander) Command() Command {
 	return DefaultCommand(c.clauses)
+}
+
+// CommandWithoutTrailingNewlines omits only newline clauses, not bytes inside
+// a length-prefixed or raw command.
+func (c *Commander) CommandWithoutTrailingNewlines() Command {
+	return &_DefaultCommand{clauses: c.clauses, omitTrailingNewlines: true}
 }
 
 func (c Commander) String() string {

@@ -71,6 +71,11 @@ func (c *CImage) Header() string {
 
 // Clause 生成命令子句
 func (c *CImage) Clause() *command.Clause {
+	return command.BinaryClause(c.AppendTo(nil))
+}
+
+// AppendTo appends the command and payload without a trailing CRLF.
+func (c *CImage) AppendTo(dst []byte) []byte {
 	// 计算字节宽度
 	var byteWidth int
 	if c.Width%8 == 0 {
@@ -86,7 +91,7 @@ func (c *CImage) Clause() *command.Clause {
 			c.Header(),
 			byteWidth,
 			c.Height,
-			c.StartX,
+			c.StartX/8,
 			c.StartY,
 			len(c.Image),
 		)
@@ -101,6 +106,7 @@ func (c *CImage) Clause() *command.Clause {
 	}
 
 	// 添加图片数据
-	cmdWithData := cmd + " " + string(c.Image)
-	return command.TextClause(cmdWithData)
+	dst = append(dst, cmd...)
+	dst = append(dst, ' ')
+	return append(dst, c.Image...)
 }

@@ -2,10 +2,14 @@ package args
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/prtmax/psdk-go/frame/father/command"
 	"github.com/prtmax/psdk-go/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/internal/printertext"
 )
+
+var qrLineBreaks = strings.NewReplacer("\r", " ", "\n", " ")
 
 // CQRCode CPCL二维码参数
 type CQRCode struct {
@@ -16,7 +20,7 @@ type CQRCode struct {
 	CodeRotation types.CodeRotation // 二维码旋转角度(默认不旋转)
 	Width        int                // 二维码小黑点宽度(2-20)
 	Level        types.CorrectLevel // 二维码纠错等级(默认L)
-	Charset      string             // 二维码内容编码(默认GBK)
+	Charset      string             // UTF-8 by default.
 }
 
 // NewCQRCode 创建新的二维码参数
@@ -24,7 +28,7 @@ func NewCQRCode() *CQRCode {
 	return &CQRCode{
 		CodeRotation: types.CodeRotation0,
 		Level:        types.CorrectLevelL,
-		Charset:      "GBK",
+		Charset:      "UTF-8",
 	}
 }
 
@@ -72,7 +76,11 @@ func (c *CQRCode) Header() string {
 
 // Clause 生成命令子句
 func (c *CQRCode) Clause() *command.Clause {
-	cmd := fmt.Sprintf("%s %d\n%s QR %d %d M 2 U %d\n%s,%s\nENDQR",
+	content := qrLineBreaks.Replace(c.Content)
+	if c.Charset != "" {
+		content = printertext.Encode(content, c.Charset)
+	}
+	cmd := fmt.Sprintf("%s %d\n%s QR %d %d M 2 U %d\n%sA,%s\nENDQR",
 		c.Header(),
 		c.Level.LevelNum(),
 		c.CodeRotation,
@@ -80,7 +88,7 @@ func (c *CQRCode) Clause() *command.Clause {
 		c.Y,
 		c.Width,
 		c.Level.String(),
-		c.Content,
+		content,
 	)
 
 	return command.TextClause(cmd)

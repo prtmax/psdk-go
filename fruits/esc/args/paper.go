@@ -53,14 +53,23 @@ func (e *EPaperType) Newline() bool {
 	return false
 }
 
-// EPaperTypeQ3 ESC Q3纸张类型查询参数
+type PaperTypeQ3 byte
+
+const (
+	Q3AdhesiveGap PaperTypeQ3 = iota
+	Q3TransparentBlackMark
+	Q3Continuous
+)
+
+// EPaperTypeQ3 sets media type. Use EGetPaperTypeQ3 to query it.
 type EPaperTypeQ3 struct {
 	BaseESCArg
+	PaperType PaperTypeQ3
 }
 
 // NewEPaperTypeQ3 创建新的Q3纸张类型查询参数
 func NewEPaperTypeQ3() *EPaperTypeQ3 {
-	return &EPaperTypeQ3{}
+	return &EPaperTypeQ3{PaperType: Q3Continuous}
 }
 
 // Header 获取命令头
@@ -70,7 +79,7 @@ func (e *EPaperTypeQ3) Header() []byte {
 
 // Clause 生成命令子句
 func (e *EPaperTypeQ3) Clause() *command.Clause {
-	return command.BinaryClause(e.Header())
+	return command.BinaryClause([]byte{0x10, 0xff, 0x84, byte(e.PaperType)})
 }
 
 // Newline 不需要换行

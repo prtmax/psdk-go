@@ -57,7 +57,7 @@ func (c *CPage) Clause() *command.Clause {
 	pageHeightCmd := fmt.Sprintf("! 0 200 200 %d %d", c.Height, c.Copies)
 	pageWidthCmd := fmt.Sprintf("PAGE-WIDTH %d", c.Width)
 
-	cmd := pageHeightCmd + "\n" + pageWidthCmd
+	cmd := pageHeightCmd + "\r\n" + pageWidthCmd
 	return command.TextClause(cmd)
 }
 

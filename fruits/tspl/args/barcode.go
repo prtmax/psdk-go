@@ -2,10 +2,13 @@ package args
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/prtmax/psdk-go/frame/father/command"
 	"github.com/prtmax/psdk-go/fruits/tspl/types"
 )
+
+var quotedText = strings.NewReplacer("\r", " ", "\n", " ", `"`, `\["]`)
 
 // TBarCode TSPL条码参数
 type TBarCode struct {
@@ -111,6 +114,7 @@ type TQRCode struct {
 	Rotation  types.Rotation // 旋转角度
 	Model     string         // 模型 M1,M2
 	Mask      string         // 掩码
+	Version   int            // QR version (1-40); zero leaves it to the printer.
 	Content   string         // 二维码内容
 }
 
@@ -157,6 +161,11 @@ func (t *TQRCode) SetContent(content string) *TQRCode {
 	return t
 }
 
+func (t *TQRCode) SetVersion(version int) *TQRCode {
+	t.Version = version
+	return t
+}
+
 // Header 获取命令头
 func (t *TQRCode) Header() string {
 	return "QRCODE"
@@ -164,7 +173,11 @@ func (t *TQRCode) Header() string {
 
 // Clause 生成命令子句
 func (t *TQRCode) Clause() *command.Clause {
-	cmd := fmt.Sprintf("%s %d,%d,%s,%d,%s,%s,%s,%s,\"%s\"",
+	version := ""
+	if t.Version != 0 {
+		version = fmt.Sprintf(",V%d", t.Version)
+	}
+	cmd := fmt.Sprintf("%s %d,%d,%s,%d,%s,%s,%s,%s%s,\"%s\"",
 		t.Header(),
 		t.X,
 		t.Y,
@@ -174,7 +187,8 @@ func (t *TQRCode) Clause() *command.Clause {
 		t.Rotation,
 		t.Model,
 		t.Mask,
-		t.Content,
+		version,
+		quotedText.Replace(t.Content),
 	)
 
 	return command.TextClause(cmd)

@@ -78,55 +78,43 @@ func (p *PImageAdvanced) SetReverse(reverse bool) *PImageAdvanced {
 // Header 获取命令头
 func (p *PImageAdvanced) Header() []byte {
 	if p.Compress {
-		return []byte{0x1D, 0x76, 0x30, 0x03}
+		return []byte{0x1f, 0x00}
 	}
-	return []byte{0x1D, 0x76, 0x30, 0x00}
+	return []byte{0x1d, 0x76, 0x30}
 }
 
 // Clause 生成命令子句
 func (p *PImageAdvanced) Clause() *command.Clause {
-	// 计算字节宽度
-	var byteWidth int
-	if p.Width%8 != 0 {
-		byteWidth = p.Width/8 + 1
-	} else {
-		byteWidth = p.Width / 8
-	}
+	return command.BinaryClause(p.AppendTo(nil))
+}
 
-	data := make([]byte, 0)
-	data = append(data, p.Header()...)
-
-	// 添加图片模式
-	data = append(data, byte(p.Mode))
-
-	// 添加图片尺寸
-	data = append(data, byte(byteWidth%256))
-	data = append(data, byte(byteWidth/256))
-	data = append(data, byte(p.Height%256))
-	data = append(data, byte(p.Height/256))
-
-	// 处理图片数据
-	imageData := p.ImageData
-	if p.Reverse {
-		// 反色处理：对每个字节进行按位取反
-		reversedData := make([]byte, len(imageData))
-		for i, b := range imageData {
-			reversedData[i] = ^b
-		}
-		imageData = reversedData
-	}
-
+// AppendTo appends the image command without an intermediate payload copy.
+func (p *PImageAdvanced) AppendTo(dst []byte) []byte {
+	byteWidth := (p.Width + 7) / 8
 	if p.Compress {
-		// 压缩模式：添加压缩数据长度
-		compressedLen := len(imageData)
-		data = append(data, byte(compressedLen%256))
-		data = append(data, byte(compressedLen/256))
+		// Native compression expects caller-supplied zlib data, without its
+		// two-byte wrapper header on the wire. Invert before compression.
+		if len(p.ImageData) < 2 {
+			return dst
+		}
+		dst = append(dst, p.Header()...)
+		dst = binary.BigEndian.AppendUint16(dst, uint16(byteWidth))
+		dst = binary.BigEndian.AppendUint16(dst, uint16(p.Height))
+		dst = binary.BigEndian.AppendUint32(dst, uint32(len(p.ImageData)-2))
+		return append(dst, p.ImageData[2:]...)
 	}
-
-	// 添加图片数据
-	data = append(data, imageData...)
-
-	return command.BinaryClause(data)
+	dst = append(dst, p.Header()...)
+	dst = append(dst, byte(p.Mode))
+	dst = binary.LittleEndian.AppendUint16(dst, uint16(byteWidth))
+	dst = binary.LittleEndian.AppendUint16(dst, uint16(p.Height))
+	if p.Reverse {
+		for _, pixel := range p.ImageData {
+			dst = append(dst, ^pixel)
+		}
+	} else {
+		dst = append(dst, p.ImageData...)
+	}
+	return dst
 }
 
 // PPageQRCodeAdvanced POS页面二维码参数（增强版）

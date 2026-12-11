@@ -9,8 +9,9 @@ import (
 // TSize TSPL页面尺寸参数
 type TSize struct {
 	BaseTSPLArg
-	Width  float64 // 页面宽度(英寸)
-	Height float64 // 页面高度(英寸)
+	Width       float64 // 页面宽度(英寸)
+	Height      float64 // 页面高度(英寸)
+	millimeters bool
 }
 
 // NewTSize 创建新的页面尺寸参数
@@ -25,6 +26,15 @@ func NewTSize() *TSize {
 func (t *TSize) SetSize(width, height float64) *TSize {
 	t.Width = width
 	t.Height = height
+	t.millimeters = false
+	return t
+}
+
+// SetSizeMM sets paper dimensions in millimeters rather than inches.
+func (t *TSize) SetSizeMM(width, height float64) *TSize {
+	t.Width = width
+	t.Height = height
+	t.millimeters = true
 	return t
 }
 
@@ -35,6 +45,9 @@ func (t *TSize) Header() string {
 
 // Clause 生成命令子句
 func (t *TSize) Clause() *command.Clause {
+	if t.millimeters {
+		return command.TextClause(fmt.Sprintf("%s %.3f mm,%.3f mm", t.Header(), t.Width, t.Height))
+	}
 	cmd := fmt.Sprintf("%s %.1f,%.1f", t.Header(), t.Width, t.Height)
 	return command.TextClause(cmd)
 }

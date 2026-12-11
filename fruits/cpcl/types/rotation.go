@@ -73,16 +73,14 @@ func (c CorrectLevel) String() string {
 // LevelNum 返回纠错等级数字
 func (c CorrectLevel) LevelNum() int {
 	switch c {
-	case CorrectLevelL:
-		return 1
 	case CorrectLevelM:
-		return 2
-	case CorrectLevelQ:
-		return 3
-	case CorrectLevelH:
-		return 4
-	default:
 		return 1
+	case CorrectLevelQ:
+		return 2
+	case CorrectLevelH:
+		return 3
+	default:
+		return 0
 	}
 }
 
