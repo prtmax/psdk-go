@@ -3,7 +3,7 @@ module github.com/prtmax/psdk-go
 go 1.22
 
 require (
-	github.com/fewensa/allblue/go v0.2.9
+	github.com/fewensa/allblue/go v0.4.1
 	golang.org/x/sys v0.11.0
 	tinygo.org/x/bluetooth v0.12.0
 )
