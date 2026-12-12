@@ -1,6 +1,8 @@
 package manager
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -158,6 +160,19 @@ func (bc *BLEConnection) SetState(state bluetoothTypes.ConnectionState) {
 
 // Write 实现ConnectedDevice接口的写方法
 func (bc *BLEConnection) Write(data []byte) (types.WriteReporter, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), bc.writeTimeout)
+	defer cancel()
+	report, err := bc.WriteContext(ctx, data)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return types.WriteReporter{Error: "write timeout"}, fmt.Errorf("write timeout")
+	}
+	return report, err
+}
+
+func (bc *BLEConnection) WriteContext(ctx context.Context, data []byte) (types.WriteReporter, error) {
+	if err := ctx.Err(); err != nil {
+		return types.WriteReporter{}, err
+	}
 	bc.mutex.RLock()
 	done, writes := bc.done, bc.writeQueue
 	connected := bc.state == bluetoothTypes.StateConnected
@@ -175,15 +190,26 @@ func (bc *BLEConnection) Write(data []byte) (types.WriteReporter, error) {
 			Success:      true,
 		}
 		return reporter, nil
-	case <-time.After(bc.writeTimeout):
-		return types.WriteReporter{
-			Error: "write timeout",
-		}, fmt.Errorf("write timeout")
+	case <-ctx.Done():
+		return types.WriteReporter{}, ctx.Err()
 	}
 }
 
 // Read 实现ConnectedDevice接口的读方法
 func (bc *BLEConnection) Read() ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), bc.readTimeout)
+	defer cancel()
+	data, err := bc.ReadContext(ctx)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return nil, fmt.Errorf("read timeout")
+	}
+	return data, err
+}
+
+func (bc *BLEConnection) ReadContext(ctx context.Context) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	bc.mutex.RLock()
 	done, reads := bc.done, bc.readQueue
 	connected := bc.state == bluetoothTypes.StateConnected
@@ -197,8 +223,8 @@ func (bc *BLEConnection) Read() ([]byte, error) {
 		return nil, fmt.Errorf("not connected")
 	case data := <-reads:
 		return data, nil
-	case <-time.After(bc.readTimeout):
-		return nil, fmt.Errorf("read timeout")
+	case <-ctx.Done():
+		return nil, ctx.Err()
 	}
 }
 

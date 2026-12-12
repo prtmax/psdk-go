@@ -5,6 +5,7 @@ import (
 
 	"github.com/prtmax/psdk-go/frame/father/command"
 	"github.com/prtmax/psdk-go/fruits/tspl/types"
+	"github.com/prtmax/psdk-go/internal/printertext"
 )
 
 // TText TSPL文本参数
@@ -104,17 +105,20 @@ func (t *TText) Clause() *command.Clause {
 		fontName = t.RawFont
 	}
 
-	cmd := fmt.Sprintf("%s %d,%d,\"%s\",%s,%d,%d,%s,\"%s\"",
+	cmd := fmt.Sprintf("%s %d,%d,\"%s\",%s,%d,%d",
 		t.Header(),
 		t.X,
 		t.Y,
-		fontName,
+		printertext.Encode(quotedText.Replace(fontName), t.Charset),
 		t.Rotation,
 		t.XMulti,
 		t.YMulti,
-		t.Alignment.String(),
-		t.Content,
 	)
-
-	return command.TextClause(cmd)
+	if t.IsBold {
+		cmd += ",B1"
+	}
+	if t.Alignment != types.AlignmentDefault {
+		cmd += fmt.Sprintf(",%d", t.Alignment)
+	}
+	return command.TextClause(cmd + `,"` + printertext.Encode(quotedText.Replace(t.Content), t.Charset) + `"`)
 }

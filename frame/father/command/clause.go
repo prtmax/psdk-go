@@ -51,6 +51,14 @@ func NewlineClause() *Clause {
 	}
 }
 
+// AppendTo appends the wire bytes of the clause without converting binary to text.
+func (c *Clause) AppendTo(dst []byte) []byte {
+	if c.type_ == ClauseTypeText {
+		return append(dst, c.text...)
+	}
+	return append(dst, c.binary...)
+}
+
 // String 返回clause的字符串表示
 func (c *Clause) String() string {
 	switch c.type_ {

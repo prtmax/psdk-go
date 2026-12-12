@@ -1,7 +1,6 @@
 package args
 
 import (
-	"encoding/binary"
 	"time"
 
 	"github.com/prtmax/psdk-go/frame/father/command"
@@ -10,7 +9,18 @@ import (
 // ESetCurrentTime ESC设置当前时间参数
 type ESetCurrentTime struct {
 	BaseESCArg
-	Time time.Time // 设置的时间
+	Time          time.Time // 设置的时间
+	clock         ClockFields
+	explicitClock bool
+}
+
+// ClockFields are the seven one-byte values used by the vendor RTC command.
+type ClockFields struct {
+	Second, Minute, Hour, Day, Week, Month, Year byte
+}
+
+func (c ClockFields) AppendTo(dst []byte) []byte {
+	return append(dst, 0x10, 0xff, 0x14, 0x02, c.Second, c.Minute, c.Hour, c.Day, c.Week, c.Month, c.Year)
 }
 
 // NewESetCurrentTime 创建新的设置当前时间参数
@@ -23,31 +33,31 @@ func NewESetCurrentTime() *ESetCurrentTime {
 // SetTime 设置时间
 func (e *ESetCurrentTime) SetTime(t time.Time) *ESetCurrentTime {
 	e.Time = t
+	e.explicitClock = false
+	return e
+}
+
+// SetClockFields selects explicit device values, including its weekday and year conventions.
+func (e *ESetCurrentTime) SetClockFields(c ClockFields) *ESetCurrentTime {
+	e.clock, e.explicitClock = c, true
 	return e
 }
 
 // Header 获取命令头
 func (e *ESetCurrentTime) Header() []byte {
-	return []byte{0x10, 0xFF, 0xB0, 0x01, 0x01}
+	return []byte{0x10, 0xff, 0x14, 0x02}
 }
 
 // Clause 生成命令子句
 func (e *ESetCurrentTime) Clause() *command.Clause {
-	data := make([]byte, 0)
-	data = append(data, e.Header()...)
-
-	// 时间格式：年(2字节) 月 日 时 分 秒
-	year := e.Time.Year()
-	yearBytes := make([]byte, 2)
-	binary.LittleEndian.PutUint16(yearBytes, uint16(year))
-	data = append(data, yearBytes...)
-	data = append(data, byte(e.Time.Month()))
-	data = append(data, byte(e.Time.Day()))
-	data = append(data, byte(e.Time.Hour()))
-	data = append(data, byte(e.Time.Minute()))
-	data = append(data, byte(e.Time.Second()))
-
-	return command.BinaryClause(data)
+	if e.explicitClock {
+		return command.BinaryClause(e.clock.AppendTo(nil))
+	}
+	t := e.Time
+	// Use Sunday=0 and the calendar year within the century.
+	c := ClockFields{byte(t.Second()), byte(t.Minute()), byte(t.Hour()), byte(t.Day()),
+		byte(t.Weekday()), byte(t.Month()), byte(t.Year() % 100)}
+	return command.BinaryClause(c.AppendTo(nil))
 }
 
 // ESetShutdownTime ESC设置关机时间参数
@@ -76,10 +86,7 @@ func (e *ESetShutdownTime) Header() []byte {
 
 // Clause 生成命令子句
 func (e *ESetShutdownTime) Clause() *command.Clause {
-	data := make([]byte, 0)
-	data = append(data, e.Header()...)
-	data = append(data, byte(e.Minutes))
-	return command.BinaryClause(data)
+	return command.BinaryClause([]byte{0x10, 0xff, 0x12, byte(e.Minutes / 256), byte(e.Minutes % 256)})
 }
 
 // EGetShutdownTime ESC获取关机时间参数

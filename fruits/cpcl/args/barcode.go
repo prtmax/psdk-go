@@ -5,6 +5,7 @@ import (
 
 	"github.com/prtmax/psdk-go/frame/father/command"
 	"github.com/prtmax/psdk-go/fruits/cpcl/types"
+	"github.com/prtmax/psdk-go/internal/printertext"
 )
 
 // CBar CPCL条码参数
@@ -17,6 +18,7 @@ type CBar struct {
 	Height       int                // 条码高度
 	CodeType     types.CodeType     // 条码类型(默认CODE128)
 	CodeRotation types.CodeRotation // 条码旋转角度(默认不旋转)
+	Charset      string
 }
 
 // NewCBar 创建新的条码参数
@@ -37,6 +39,11 @@ func (c *CBar) SetPosition(x, y int) *CBar {
 // SetContent 设置内容
 func (c *CBar) SetContent(content string) *CBar {
 	c.Content = content
+	return c
+}
+
+func (c *CBar) SetCharset(charset string) *CBar {
+	c.Charset = charset
 	return c
 }
 
@@ -78,7 +85,7 @@ func (c *CBar) Clause() *command.Clause {
 		c.Height,
 		c.X,
 		c.Y,
-		c.Content,
+		printertext.Encode(c.Content, c.Charset),
 	)
 
 	return command.TextClause(cmd)

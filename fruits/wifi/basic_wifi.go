@@ -2,6 +2,7 @@ package wifi
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/prtmax/psdk-go/frame/device/adapter/basic"
 	fatherArgs "github.com/prtmax/psdk-go/frame/father/args"
@@ -76,8 +77,17 @@ func (b *BasicWIFI) ConnectedDevice() basic.ConnectedDevice {
 
 // Write 写入数据
 func (b *BasicWIFI) Write(data []byte) error {
-	_, err := b.connectedDevice.Write(data)
-	return err
+	report, err := b.connectedDevice.Write(data)
+	if err != nil {
+		return err
+	}
+	if report.BytesWritten != len(data) {
+		return io.ErrShortWrite
+	}
+	if !report.Success {
+		return fmt.Errorf("Wi-Fi command write failed")
+	}
+	return nil
 }
 
 // Read 读取数据

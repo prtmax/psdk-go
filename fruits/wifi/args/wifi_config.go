@@ -1,10 +1,6 @@
 package args
 
-import (
-	"fmt"
-
-	"github.com/prtmax/psdk-go/frame/father/command"
-)
+import "github.com/prtmax/psdk-go/frame/father/command"
 
 // WSetSSID WiFi设置SSID参数
 type WSetSSID struct {
@@ -37,7 +33,10 @@ func (w *WSetSSID) Header() string {
 
 // Clause 生成命令子句
 func (w *WSetSSID) Clause() *command.Clause {
-	cmd := fmt.Sprintf("%s,%s,%s", w.Header(), w.Name, w.Password)
+	cmd := w.Header() + "," + w.Name
+	if w.Password != "" {
+		cmd += "," + w.Password
+	}
 	return command.TextClause(cmd)
 }
 

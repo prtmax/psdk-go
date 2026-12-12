@@ -2,7 +2,6 @@ package args
 
 import (
 	"fmt"
-	"unicode/utf8"
 
 	"github.com/prtmax/psdk-go/frame/father/command"
 	"github.com/prtmax/psdk-go/fruits/cpcl/types"
@@ -58,8 +57,14 @@ func (c *CInverse) Header() string {
 
 // Clause 生成命令子句
 func (c *CInverse) Clause() *command.Clause {
-	// 计算文本长度 (粗略估算，实际应该考虑字符编码)
-	textLength := utf8.RuneCountInString(c.Content)
+	// The device font layout uses the reference SDK's UTF-16 code-unit count.
+	var textLength int
+	for _, r := range c.Content {
+		textLength++
+		if r > 0xffff {
+			textLength++
+		}
+	}
 
 	var startx, starty, endx, endy, height int
 

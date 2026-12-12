@@ -170,12 +170,7 @@ func (b *BasicCPCL) PageHeight(height int, copies ...int) *BasicCPCL {
 
 // Feed 进纸 - 简化版本，无参数
 func (b *BasicCPCL) Feed() *BasicCPCL {
-	b.commander.PushText("! 0 200 200 0 1")
-	b.commander.PushText("PAGE-WIDTH 576")
-	b.commander.PushText("GAP-SENSE")
-	b.commander.PushText("FORM")
-	b.commander.PushText("PRINT")
-	return b
+	return b.AdvancedFeed(cpclArgs.NewCFeed())
 }
 
 // Form 表单模式 - 简化版本，无参数
@@ -199,37 +194,31 @@ func (b *BasicCPCL) Inverse(inverse *cpclArgs.CInverse) *BasicCPCL {
 
 // Image 图片
 func (b *BasicCPCL) Image(image *cpclArgs.CImage) *BasicCPCL {
-	clause := image.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushBinary(image.AppendTo(nil))
 	return b
 }
 
 // Status 查询状态
 func (b *BasicCPCL) Status(status *cpclArgs.CStatus) *BasicCPCL {
-	clause := status.Clause()
-	// 从clause中获取二进制数据的方法需要查看具体实现
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(status.Clause())
 	return b
 }
 
 // SN 查询序列号
 func (b *BasicCPCL) SN(sn *cpclArgs.CSN) *BasicCPCL {
-	clause := sn.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(sn.Clause())
 	return b
 }
 
 // VersionQuery 查询版本
 func (b *BasicCPCL) VersionQuery(version *cpclArgs.CVersion) *BasicCPCL {
-	clause := version.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(version.Clause())
 	return b
 }
 
 // BatteryVolume 查询电池电量
 func (b *BasicCPCL) BatteryVolume(battery *cpclArgs.CBatteryVolume) *BasicCPCL {
-	clause := battery.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(battery.Clause())
 	return b
 }
 
@@ -261,8 +250,7 @@ func (b *BasicCPCL) BatteryVolumeQuery() *BasicCPCL {
 
 // Model 查询型号
 func (b *BasicCPCL) Model(model *cpclArgs.CModel) *BasicCPCL {
-	clause := model.Clause()
-	b.commander.PushText(clause.String())
+	b.commander.PushClause(model.Clause())
 	return b
 }
 
@@ -287,15 +275,7 @@ func (b *BasicCPCL) Bold(enable bool) *BasicCPCL {
 
 // Underline 设置下划线 - 简化版本，直接传入布尔值
 func (b *BasicCPCL) Underline(enable bool) *BasicCPCL {
-	var value int
-	if enable {
-		value = 1
-	} else {
-		value = 0
-	}
-	cmd := fmt.Sprintf("UNDERLINE %d", value)
-	b.commander.PushText(cmd)
-	return b
+	return b.AdvancedUnderline(cpclArgs.NewCUnderline().SetUnderline(enable))
 }
 
 // Mag 设置字体放大 - 简化版本，直接传入宽度和高度倍数
@@ -307,8 +287,9 @@ func (b *BasicCPCL) Mag(widthMultiplier, heightMultiplier int) *BasicCPCL {
 
 // PageMode 设置页面模式
 func (b *BasicCPCL) PageMode(pageMode *cpclArgs.CPageMode) *BasicCPCL {
-	clause := pageMode.Clause()
-	b.commander.PushText(clause.String())
+	if mode := pageMode.Clause().String(); mode != "" {
+		b.commander.PushText(mode)
+	}
 	return b
 }
 
@@ -316,6 +297,13 @@ func (b *BasicCPCL) PageMode(pageMode *cpclArgs.CPageMode) *BasicCPCL {
 func (b *BasicCPCL) WaterMark(waterMark *cpclArgs.CWaterMark) *BasicCPCL {
 	clause := waterMark.Clause()
 	b.commander.PushText(clause.String())
+	return b
+}
+
+// WatermarkDensity emits the single-parameter WAT dialect. WaterMark emits
+// the Java SDK's two-parameter command for firmware that expects a mark type.
+func (b *BasicCPCL) WatermarkDensity(value int) *BasicCPCL {
+	b.commander.PushText(fmt.Sprintf("WAT %d", value))
 	return b
 }
 
@@ -513,17 +501,13 @@ func (b *BasicCPCL) AdvancedMag(mag *cpclArgs.CMag) *BasicCPCL {
 // AddAdvancedText 添加高级文本 - 使用参数对象构造
 // 用于需要精确控制旋转、对齐等复杂属性的文本
 func (b *BasicCPCL) AddAdvancedText(text *cpclArgs.CText) *BasicCPCL {
-	clause := text.Clause()
-	b.commander.PushText(clause.String())
-	return b
+	return b.Text(text)
 }
 
 // AddAdvancedBarCode 添加高级条码 - 使用参数对象构造
 // 用于需要精确控制条码参数的场景
 func (b *BasicCPCL) AddAdvancedBarCode(bar *cpclArgs.CBar) *BasicCPCL {
-	clause := bar.Clause()
-	b.commander.PushText(clause.String())
-	return b
+	return b.Bar(bar)
 }
 
 // AddAdvancedQRCode 添加高级二维码 - 使用参数对象构造

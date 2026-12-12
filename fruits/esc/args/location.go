@@ -56,8 +56,9 @@ func (e *ELocation) Clause() *command.Clause {
 // EPosition ESC位置设置参数
 type EPosition struct {
 	BaseESCArg
-	X int // X坐标
-	Y int // Y坐标
+	X           int // X坐标
+	Y           int // Y坐标
+	positionSet bool
 }
 
 // NewEPosition 创建新的位置设置参数
@@ -69,6 +70,7 @@ func NewEPosition() *EPosition {
 func (e *EPosition) SetPosition(x, y int) *EPosition {
 	e.X = x
 	e.Y = y
+	e.positionSet = true
 	return e
 }
 
@@ -79,11 +81,8 @@ func (e *EPosition) Header() []byte {
 
 // Clause 生成命令子句
 func (e *EPosition) Clause() *command.Clause {
-	data := make([]byte, 0)
-	data = append(data, e.Header()...)
-	data = append(data, byte(e.X%256))
-	data = append(data, byte(e.X/256))
-	data = append(data, byte(e.Y%256))
-	data = append(data, byte(e.Y/256))
-	return command.BinaryClause(data)
+	if !e.positionSet && e.X == 0 && e.Y == 0 {
+		return command.BinaryClause(e.Header())
+	}
+	return command.BinaryClause([]byte{0x1d, 0x0c, byte(e.X), byte(e.X >> 8), byte(e.Y), byte(e.Y >> 8)})
 }

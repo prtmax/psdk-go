@@ -68,14 +68,10 @@ func (c *CUnderline) Header() string {
 
 // Clause 生成命令子句
 func (c *CUnderline) Clause() *command.Clause {
-	var value int
 	if c.Underline {
-		value = 1
-	} else {
-		value = 0
+		return command.TextClause("UNDERLINE ON")
 	}
-	cmd := fmt.Sprintf("%s %d", c.Header(), value)
-	return command.TextClause(cmd)
+	return command.TextClause("UNDERLINE OFF")
 }
 
 // CMag CPCL放大参数

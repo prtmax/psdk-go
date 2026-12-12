@@ -2,7 +2,6 @@ package args
 
 import (
 	"github.com/prtmax/psdk-go/frame/father/command"
-	"github.com/prtmax/psdk-go/fruits/cpcl/types"
 )
 
 // CFeed CPCL进纸参数
@@ -22,19 +21,7 @@ func (c *CFeed) Header() string {
 
 // Clause 生成命令子句
 func (c *CFeed) Clause() *command.Clause {
-	// CFeed 组合多个命令
-	pageWidth := NewCPageWidth().SetPageWidth(576)
-	gap := NewCGap()
-	form := NewCForm()
-	print := NewCPrint().SetMode(types.PrintModeNormal)
-
-	cmd := c.Header() + "\n" +
-		pageWidth.Clause().String() + "\n" +
-		gap.Clause().String() + "\n" +
-		form.Clause().String() + "\n" +
-		print.Clause().String()
-
-	return command.TextClause(cmd)
+	return command.TextClause(c.Header() + " \r\nPAGE-WIDTH 576\r\nGAP-SENSE\r\nFORM\r\nPRINT")
 }
 
 // CForm CPCL表单参数

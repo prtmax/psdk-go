@@ -30,14 +30,10 @@ func (e *EEnableGray) Header() []byte {
 
 // Clause 生成命令子句
 func (e *EEnableGray) Clause() *command.Clause {
-	data := make([]byte, 0)
-	data = append(data, e.Header()...)
-	if e.Enable {
-		data = append(data, 0x01)
-	} else {
-		data = append(data, 0x00)
+	if !e.Enable {
+		return command.BinaryClause([]byte{0x10, 0xff, 0xbd, 0x00})
 	}
-	return command.BinaryClause(data)
+	return command.BinaryClause(e.Header())
 }
 
 // EStopJob ESC停止作业参数
@@ -86,9 +82,10 @@ func (e *ELineDotCut) Header() []byte {
 
 // Clause 生成命令子句
 func (e *ELineDotCut) Clause() *command.Clause {
-	data := make([]byte, 0)
-	data = append(data, e.Header()...)
-	data = append(data, byte(e.Dot))
+	data := e.Header()
+	if e.Dot != 0 {
+		data = append(data, byte(e.Dot))
+	}
 	return command.BinaryClause(data)
 }
 
@@ -118,9 +115,10 @@ func (e *EBTType) Header() []byte {
 
 // Clause 生成命令子句
 func (e *EBTType) Clause() *command.Clause {
-	data := make([]byte, 0)
-	data = append(data, e.Header()...)
-	data = append(data, byte(e.BTType))
+	data := e.Header()
+	if e.BTType != 0 {
+		data = append(data, byte(e.BTType))
+	}
 	return command.BinaryClause(data)
 }
 
@@ -150,8 +148,9 @@ func (e *ENN) Header() []byte {
 
 // Clause 生成命令子句
 func (e *ENN) Clause() *command.Clause {
-	data := make([]byte, 0)
-	data = append(data, e.Header()...)
-	data = append(data, byte(e.Value))
+	data := e.Header()
+	if e.Value != 0 {
+		data = append(data, byte(e.Value))
+	}
 	return command.BinaryClause(data)
 }
