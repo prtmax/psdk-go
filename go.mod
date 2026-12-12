@@ -3,7 +3,7 @@ module github.com/prtmax/psdk-go
 go 1.22
 
 require (
-	github.com/fewensa/allblue/go v0.2.9
+	github.com/fewensa/allblue/go v0.4.1
 	github.com/klauspost/compress v1.17.11
 	golang.org/x/image v0.24.0
 	golang.org/x/net v0.34.0

@@ -7,7 +7,7 @@ tests with `PSDK_GO_TEST_BLUETOOTH_HARDWARE=1 go test -p 2 ./frame/device/blueto
 ### Optional ALLBlue BLE transport
 
 The default build uses TinyGo. On desktop hosts, the `allblue` build tag with
-cgo enables ALLBlue v0.2.9 for the manager's FF00 printer connections. FF01
+cgo enables ALLBlue v0.4.1 for the manager's FF00 printer connections. FF01
 notifications supply individual Read packets and FF02 carries writes. ALLBlue
 handles chunking and optional FF03 flow control. Custom service-only UUIDs,
 explicit TinyGo adapters, raw device handles and service inspection continue

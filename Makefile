@@ -1,5 +1,5 @@
 # Stage the released channel library for the Go target. PowerShell users can
-# run this target from Git Bash with make, curl, openssl and unzip installed.
+# run this target from Git Bash with make, curl and openssl installed.
 GOOS := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
 target_linux_amd64 := linux-x86_64-gnu
@@ -18,7 +18,7 @@ machine_386 := i386
 machine_arm64 := arm64
 target := $(target_$(GOOS)_$(GOARCH))
 unixlib := $(if $(filter darwin,$(GOOS)),liballblue.dylib,liballblue.a)
-asset := allblue-v0.2.9-$(target).$(if $(filter windows,$(GOOS)),zip,tar.gz)
+asset := allblue-v0.4.1-$(target).$(if $(filter windows,$(GOOS)),zip,tar.gz)
 NATIVE_DIR ?= $(CURDIR)/native/$(GOOS)_$(GOARCH)
 
 .PHONY: allblue-native
@@ -26,12 +26,16 @@ allblue-native:
 	@set -eu; test -n "$(target)" || { echo "Unsupported target $(GOOS)/$(GOARCH)" >&2; exit 1; }; \
 	mkdir -p "$(NATIVE_DIR)"; stage=$$(mktemp -d "$(NATIVE_DIR)/stage.XXXXXXXX"); \
 	trap 'rm -rf "$$stage"' EXIT; \
-	pin=$$(awk -v asset="$(asset)" '$$2 == asset {print $$1}' allblue-v0.2.9.sha256); \
-	curl -fsSL --retry 2 -o "$$stage/archive" "https://github.com/fewensa/allblue/releases/download/v0.2.9/$(asset)"; \
+	pin=$$(awk -v asset="$(asset)" '$$2 == asset {print $$1}' allblue-v0.4.1.sha256); \
+	curl -fsSL --retry 2 -o "$$stage/archive" "https://github.com/fewensa/allblue/releases/download/v0.4.1/$(asset)"; \
 	actual=$$(openssl dgst -sha256 -r "$$stage/archive" | cut -d' ' -f1); \
 	test "$$actual" = "$$pin" || { echo "Checksum mismatch for $(asset)" >&2; exit 1; }; \
 	if test "$(GOOS)" = windows; then \
-	  unzip -p "$$stage/archive" bin/allblue.dll > "$$stage/allblue_ffi.dll"; \
+	  if command -v unzip >/dev/null 2>&1; then \
+	    unzip -p "$$stage/archive" bin/allblue.dll; \
+	  else \
+	    "$$(cygpath -u "$$WINDIR")/System32/tar.exe" -xOf "$$stage/archive" bin/allblue.dll; \
+	  fi > "$$stage/allblue_ffi.dll"; \
 	  $(OBJDUMP) -p "$$stage/allblue_ffi.dll" > "$$stage/pe"; \
 	  awk 'BEGIN {print "EXPORTS"} $$NF ~ /^allblue_[a-z0-9_]+$$/ {print $$NF; found=1} END {exit !found}' "$$stage/pe" > "$$stage/exports.def"; \
 	  $(DLLTOOL) -m $(machine_$(GOARCH)) -D allblue_ffi.dll -d "$$stage/exports.def" -l "$$stage/liballblue.dll.a"; \
