@@ -1,5 +1,5 @@
 # Stage the released channel library for the Go target. PowerShell users can
-# run this target from Git Bash with make, curl, openssl and unzip installed.
+# run this target from Git Bash with make, curl and openssl installed.
 GOOS := $(shell go env GOOS)
 GOARCH := $(shell go env GOARCH)
 target_linux_amd64 := linux-x86_64-gnu
@@ -31,7 +31,11 @@ allblue-native:
 	actual=$$(openssl dgst -sha256 -r "$$stage/archive" | cut -d' ' -f1); \
 	test "$$actual" = "$$pin" || { echo "Checksum mismatch for $(asset)" >&2; exit 1; }; \
 	if test "$(GOOS)" = windows; then \
-	  unzip -p "$$stage/archive" bin/allblue.dll > "$$stage/allblue_ffi.dll"; \
+	  if command -v unzip >/dev/null 2>&1; then \
+	    unzip -p "$$stage/archive" bin/allblue.dll; \
+	  else \
+	    "$$(cygpath -u "$$WINDIR")/System32/tar.exe" -xOf "$$stage/archive" bin/allblue.dll; \
+	  fi > "$$stage/allblue_ffi.dll"; \
 	  $(OBJDUMP) -p "$$stage/allblue_ffi.dll" > "$$stage/pe"; \
 	  awk 'BEGIN {print "EXPORTS"} $$NF ~ /^allblue_[a-z0-9_]+$$/ {print $$NF; found=1} END {exit !found}' "$$stage/pe" > "$$stage/exports.def"; \
 	  $(DLLTOOL) -m $(machine_$(GOARCH)) -D allblue_ffi.dll -d "$$stage/exports.def" -l "$$stage/liballblue.dll.a"; \
